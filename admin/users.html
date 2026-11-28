@@ -157,6 +157,19 @@
       line-height: 1.45;
     }
 
+    .access-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      border: 1px solid #ebd09d;
+      color: var(--warn);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
     .field {
       display: flex;
       flex-direction: column;
@@ -195,7 +208,7 @@
       background: var(--surface-alt);
       border-radius: 10px;
       padding: 10px 12px;
-      max-height: 220px;
+      max-height: 240px;
       overflow-y: auto;
       margin-bottom: 14px;
     }
@@ -384,7 +397,6 @@
       min-width: 110px;
     }
 
-    /* Interactive Semantic Modal Styles */
     .cgs-modal-backdrop {
       display: none;
       position: fixed;
@@ -403,7 +415,7 @@
 
     .cgs-modal {
       width: 100%;
-      max-width: 500px;
+      max-width: 520px;
       max-height: 90vh;
       overflow-y: auto;
       background: var(--surface);
@@ -590,19 +602,28 @@
   </header>
 
   <main class="container">
-    <!-- Left Column: Onboard / Invite Staff Member -->
     <section class="panel" aria-labelledby="inviteHeading">
       <h2 class="panel-title" id="inviteHeading">Onboard Staff Member</h2>
       <p class="panel-desc">
         Provision a staff account using a temporary password (bypasses email limits) or send an email invite link.
       </p>
 
+      <div id="readOnlyAccessBanner" class="access-banner" role="status">
+        Read-only view: Only a Superuser or operator with <strong>Manage Staff Users &amp; Roles</strong> can onboard or modify staff accounts.
+      </div>
       <div id="tempCredBanner" class="cred-box" role="status"></div>
 
       <form id="inviteStaffForm">
         <div class="field">
-          <label for="inviteFullName">Full Name *</label>
-          <input type="text" id="inviteFullName" required placeholder="e.g., Rahul Sharma" />
+          <label for="inviteFullName">Full Name (min 3 characters) *</label>
+          <input
+            type="text"
+            id="inviteFullName"
+            required
+            minlength="3"
+            placeholder="e.g., Rahul Sharma"
+          />
+          <span class="hint-text">Must contain at least 3 characters.</span>
         </div>
 
         <div class="field">
@@ -670,7 +691,6 @@
       </form>
     </section>
 
-    <!-- Right Column: Existing Staff Accounts -->
     <section class="panel" aria-labelledby="staffListHeading">
       <div class="list-header">
         <div>
@@ -689,7 +709,6 @@
     </section>
   </main>
 
-  <!-- Edit Role, Permissions & Password Override Modal -->
   <div class="cgs-modal-backdrop" id="editRoleModalBackdrop" aria-hidden="true">
     <div class="cgs-modal mode-confirm" role="dialog" aria-modal="true" aria-labelledby="editRoleModalTitle">
       <div class="cgs-modal-header">
@@ -754,7 +773,6 @@
     </div>
   </div>
 
-  <!-- Interactive Error, Warning & Confirmation Dialog -->
   <div class="cgs-modal-backdrop" id="cgsDialogBackdrop" aria-hidden="true">
     <div class="cgs-modal mode-error" id="cgsDialogCard" role="dialog" aria-modal="true" aria-labelledby="cgsDialogTitle">
       <div class="cgs-modal-header">
@@ -785,49 +803,79 @@
   </div>
 
   <script>
-    const PERMISSION_CATALOG = [
-      { key: "pos_access", label: "Access POS Screen", category: "Core POS" },
-      { key: "modify_table_items", label: "Add / Modify Table Items", category: "Core POS" },
-      { key: "send_kot", label: "Send & Reprint KOT", category: "Core POS" },
-      { key: "settle_bills", label: "Settle & Close Bills", category: "Core POS" },
-      { key: "reprint_receipt", label: "Reprint Receipts & Send WA", category: "Core POS" },
-      { key: "waive_off", label: "Waive-Off Bill / Items", category: "Sensitive Actions" },
-      { key: "issue_refund", label: "Issue Refund", category: "Sensitive Actions" },
-      { key: "replace_settled_items", label: "Replace Settled Items", category: "Sensitive Actions" },
-      { key: "edit_taxes_charges", label: "Edit Taxes, Service Charge & UPI", category: "Admin & Controls" },
-      { key: "view_reports", label: "View Sales Analytics & Reports", category: "Admin & Controls" },
-      { key: "manage_users", label: "Manage Staff Users & Roles", category: "Admin & Controls" }
-    ];
+    const PERMISSION_CATALOG = Array.isArray(window.CGS_PERMISSIONS) && window.CGS_PERMISSIONS.length > 0
+      ? window.CGS_PERMISSIONS.map((p) => ({
+          key: p.key,
+          label: p.label,
+          category: p.group || p.category || "Core POS"
+        }))
+      : [
+          { key: "pos_access", label: "Access POS Screen", category: "Core POS" },
+          { key: "pos_transactions", label: "Core POS Transactions (Orders, KOT, Billing & Receipts)", category: "Core POS" },
+          { key: "waive_off", label: "Waive-Off Bill / Items", category: "Sensitive Actions" },
+          { key: "refund", label: "Issue Refund", category: "Sensitive Actions" },
+          { key: "replace", label: "Replace Settled Items", category: "Sensitive Actions" },
+          { key: "edit_billing_rules", label: "Edit Taxes, Service Charge & UPI", category: "Admin & Controls" },
+          { key: "view_analytics", label: "View Sales Analytics & Reports", category: "Admin & Controls" },
+          { key: "manage_users", label: "Manage Staff Users & Roles", category: "Admin & Controls" }
+        ];
+
+    function presetToKeyArray(presetObj, fallbackKeys) {
+      if (Array.isArray(presetObj)) return presetObj;
+      if (presetObj && typeof presetObj === "object") {
+        return Object.entries(presetObj)
+          .filter(([, enabled]) => Boolean(enabled))
+          .map(([key]) => key);
+      }
+      return fallbackKeys;
+    }
 
     const ROLE_PRESETS = {
-      cashier: [
-        "pos_access",
-        "modify_table_items",
-        "send_kot",
-        "settle_bills",
-        "reprint_receipt"
-      ],
-      manager: [
-        "pos_access",
-        "modify_table_items",
-        "send_kot",
-        "settle_bills",
-        "reprint_receipt",
-        "waive_off",
-        "issue_refund",
-        "replace_settled_items",
-        "view_reports"
-      ],
-      superuser: PERMISSION_CATALOG.map((p) => p.key)
+      cashier: presetToKeyArray(window.CGS_ROLE_PRESETS?.cashier, [
+        "pos_access", "pos_transactions"
+      ]),
+      manager: presetToKeyArray(window.CGS_ROLE_PRESETS?.manager, [
+        "pos_access", "pos_transactions",
+        "waive_off", "refund", "replace", "edit_billing_rules", "view_analytics"
+      ]),
+      superuser: presetToKeyArray(window.CGS_ROLE_PRESETS?.superuser, PERMISSION_CATALOG.map((p) => p.key))
     };
 
     let currentAuthUser = null;
     let currentStaffProfile = null;
+    let canManageStaffUsers = false;
     let allStaffProfiles = [];
     let lastDialogErrorText = "";
 
     function getClient() {
       return window.supabaseClient || (typeof supabaseClient !== "undefined" ? supabaseClient : null);
+    }
+
+    function hasStaffPerm(permKey, profileObj = currentStaffProfile) {
+      if (typeof window.hasPermission === "function") {
+        return window.hasPermission(permKey, profileObj);
+      }
+      if (!profileObj || profileObj.is_active === false) return false;
+      if (String(profileObj.role || "").toLowerCase() === "superuser") return true;
+      const perms = profileObj.permissions;
+      if (Array.isArray(perms)) return perms.includes(permKey);
+      if (perms && typeof perms === "object") return Boolean(perms[permKey]);
+      return false;
+    }
+
+    function applyPagePrivilegeState() {
+      canManageStaffUsers = hasStaffPerm("manage_users", currentStaffProfile);
+      const banner = document.getElementById("readOnlyAccessBanner");
+      if (banner) {
+        banner.style.display = canManageStaffUsers ? "none" : "block";
+      }
+
+      const form = document.getElementById("inviteStaffForm");
+      if (form) {
+        form.querySelectorAll("input, select, button").forEach((el) => {
+          el.disabled = !canManageStaffUsers;
+        });
+      }
     }
 
     function setDialogMode(mode = "error") {
@@ -1004,6 +1052,9 @@
     }
 
     async function invokeAdminFunction(payload) {
+      if (!canManageStaffUsers) {
+        throw new Error("Permission denied: only Superusers or users with Manage Staff Users & Roles can perform this action.");
+      }
       const client = getClient();
       const { data, error } = await client.functions.invoke("invite-staff-user", {
         body: payload
@@ -1035,6 +1086,7 @@
                 class="perm-cb"
                 value="${perm.key}"
                 ${checked}
+                ${canManageStaffUsers ? "" : "disabled"}
               />
               <span>${perm.label}</span>
             </label>
@@ -1078,13 +1130,16 @@
     }
 
     function normalizePermissions(rawPerms) {
-      if (Array.isArray(rawPerms)) return rawPerms;
-      if (rawPerms && typeof rawPerms === "object") {
-        return Object.entries(rawPerms)
+      const validKeys = new Set(PERMISSION_CATALOG.map((p) => p.key));
+      let arr = [];
+      if (Array.isArray(rawPerms)) {
+        arr = rawPerms;
+      } else if (rawPerms && typeof rawPerms === "object") {
+        arr = Object.entries(rawPerms)
           .filter(([, enabled]) => Boolean(enabled))
           .map(([key]) => key);
       }
-      return [];
+      return arr.filter((k) => validKeys.has(k));
     }
 
     function permissionLabel(key) {
@@ -1155,6 +1210,7 @@
               <button
                 type="button"
                 class="btn btn-secondary btn-sm"
+                ${!canManageStaffUsers ? "disabled title='Requires Manage Staff Users & Roles permission'" : ""}
                 onclick="openEditRoleModal('${staff.id}')"
               >
                 Edit Roles
@@ -1162,7 +1218,7 @@
               <button
                 type="button"
                 class="btn btn-secondary btn-sm"
-                ${isSelf ? "disabled title='Cannot deactivate your own active session'" : ""}
+                ${(!canManageStaffUsers || isSelf) ? "disabled title='Cannot modify your own active session or lacking permission'" : ""}
                 onclick="toggleStaffActive('${staff.id}', ${!isActive})"
               >
                 ${isActive ? "Deactivate" : "Activate"}
@@ -1170,7 +1226,7 @@
               <button
                 type="button"
                 class="btn btn-danger btn-sm"
-                ${isSelf ? "disabled title='Cannot delete your own account'" : ""}
+                ${(!canManageStaffUsers || isSelf) ? "disabled title='Cannot delete your own account or lacking permission'" : ""}
                 onclick="deleteStaffUser('${staff.id}', '${escapeJs(staff.email || staff.full_name || "this user")}')"
               >
                 Delete User
@@ -1216,6 +1272,10 @@
     }
 
     window.openEditRoleModal = function openEditRoleModal(userId) {
+      if (!canManageStaffUsers) {
+        showErrorDialog("Access Denied", "Only Superusers or users with Manage Staff Users & Roles can edit roles.", null, "warning");
+        return;
+      }
       const staff = allStaffProfiles.find((s) => s.id === userId);
       if (!staff) {
         showErrorDialog("User Not Found", "Selected staff record could not be found.", null, "warning");
@@ -1265,6 +1325,11 @@
 
     document.getElementById("editRoleForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!canManageStaffUsers) {
+        showErrorDialog("Access Denied", "You do not have permission to update staff roles.", null, "warning");
+        return;
+      }
+
       const userId = document.getElementById("editTargetUserId").value;
       const targetEmail = document.getElementById("editTargetEmail").value;
       const role = document.getElementById("editRoleSelect").value;
@@ -1328,6 +1393,14 @@
     });
 
     window.toggleStaffActive = async function toggleStaffActive(userId, nextActive) {
+      if (!canManageStaffUsers) {
+        showErrorDialog("Access Denied", "You do not have permission to activate or deactivate accounts.", null, "warning");
+        return;
+      }
+      if (currentAuthUser && userId === currentAuthUser.id) {
+        showErrorDialog("Action Not Allowed", "You cannot deactivate your own active account.", null, "warning");
+        return;
+      }
       try {
         const client = getClient();
         const { error } = await client
@@ -1349,6 +1422,14 @@
     };
 
     window.deleteStaffUser = async function deleteStaffUser(userId, displayLabel) {
+      if (!canManageStaffUsers) {
+        showErrorDialog("Access Denied", "You do not have permission to delete staff accounts.", null, "warning");
+        return;
+      }
+      if (currentAuthUser && userId === currentAuthUser.id) {
+        showErrorDialog("Action Not Allowed", "You cannot delete your own account.", null, "warning");
+        return;
+      }
       const confirmed = await showConfirmDialog(
         "Delete Staff Account",
         `Permanently delete ${displayLabel} from Authentication and Staff Profiles? Historical bills, KOTs, and activity logs will have their operator reference cleared (set to NULL) and remain preserved.`,
@@ -1395,10 +1476,28 @@
 
     document.getElementById("inviteStaffForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!canManageStaffUsers) {
+        showErrorDialog("Access Denied", "Only Superusers or users with Manage Staff Users & Roles can onboard staff.", null, "warning");
+        return;
+      }
+
       const banner = document.getElementById("tempCredBanner");
       banner.style.display = "none";
 
-      const fullName = document.getElementById("inviteFullName").value.trim();
+      const nameInput = document.getElementById("inviteFullName");
+      const fullName = nameInput.value.trim();
+
+      if (fullName.length < 3) {
+        showErrorDialog(
+          "Staff Name Too Short",
+          "Please enter at least 3 characters for the staff member's full name (for example, a cashier or manager name).",
+          null,
+          "warning"
+        );
+        nameInput.focus();
+        return;
+      }
+
       const email = document.getElementById("inviteEmail").value.trim().toLowerCase();
       const phone = document.getElementById("invitePhone").value.trim();
       const mode = document.getElementById("onboardingMode").value;
@@ -1484,6 +1583,7 @@
       document.getElementById("currentOperatorLabel").textContent =
         `${currentStaffProfile?.full_name || user.email} • ${displayRole}`;
 
+      applyPagePrivilegeState();
       applyInviteRolePreset("cashier");
       await loadStaffProfiles();
     }

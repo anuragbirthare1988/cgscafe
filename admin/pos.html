@@ -3,17 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>POS</title>
+  <title>CGS POS • Billing &amp; KOT</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="../js/environment.js"></script>
+  <script src="../js/components.js"></script>
+  <script src="../js/supabase-config.js"></script>
   <script src="/admin/session.js"></script>
   <script src="/admin/rbac.js"></script>
-  <style id="admin-auth-cloak">
-    body.admin-auth-pending .app-shell {
-      visibility: hidden;
-    }
-  </style>
   <style>
     :root {
       --bg: #f6f1ea;
@@ -25,50 +23,37 @@
       --accent: #3b2319;
       --accent-hover: #27160f;
       --accent-ink: #fffdf9;
-      --accent-soft: #efe5d8;
-      --warm-gold: #9c6638;
-      --warm-gold-soft: #f7ece0;
-      --vacant-bg: #f8f4ee;
-      --vacant-border: #d9cfc0;
-      --ongoing-bg: #e7cbb0;
-      --ongoing-border: #8b5428;
-      --ongoing-ink: #2d180c;
+      --ok: #255c35;
+      --ok-bg: #e7f4eb;
       --warn-bg: #fdf2df;
-      --warn-border: #dfb067;
-      --warn-ink: #6e4306;
+      --warn-ink: #7a4b06;
       --danger: #8f2d24;
       --danger-bg: #fbeae8;
-      --ok: #255c35;
     }
 
     * { box-sizing: border-box; }
 
-    html, body {
+    body {
       margin: 0;
-      height: 100%;
-      overflow: hidden;
+      min-height: 100vh;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--ink);
     }
 
-    .app-shell {
-      height: 100vh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+    body.admin-auth-pending {
+      visibility: hidden;
     }
 
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 20px;
+    .topbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      flex-shrink: 0;
+      gap: 10px 14px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
     }
 
     .brand {
@@ -81,14 +66,24 @@
     .brand h1 {
       margin: 0;
       font-size: 18px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
       color: var(--accent);
+    }
+
+    .role-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
 
     .sync-pill {
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       padding: 3px 9px;
       border-radius: 999px;
       background: var(--surface-alt);
@@ -97,57 +92,50 @@
     }
 
     .sync-pill.synced {
+      background: var(--ok-bg);
+      border-color: #b9dec4;
       color: var(--ok);
-      border-color: #b7d7c0;
-      background: #eef7f0;
     }
 
     .sync-pill.syncing {
-      color: var(--warm-gold);
-      border-color: var(--warn-border);
       background: var(--warn-bg);
+      border-color: #ebd09d;
+      color: var(--warn-ink);
     }
 
     .sync-pill.error {
-      color: var(--danger);
-      border-color: #dfb0ab;
       background: var(--danger-bg);
+      border-color: #e6bab5;
+      color: var(--danger);
     }
 
-    .header-actions {
+    .nav-actions {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
     }
 
-    button, input, select {
-      font: inherit;
-    }
-
     .btn {
-      border: 1px solid var(--accent);
-      background: var(--surface);
-      color: var(--accent);
       padding: 7px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
       border-radius: 8px;
-      cursor: pointer;
-      font-size: 13px;
+      font: inherit;
+      font-size: 12.5px;
       font-weight: 600;
-      opacity: 1;
+      cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      gap: 6px;
+      white-space: nowrap;
     }
 
     .btn:hover:not(:disabled) {
-      background: var(--accent-soft);
-      color: var(--accent-hover);
-      border-color: var(--accent-hover);
-      opacity: 1;
+      background: var(--surface-alt);
     }
 
     .btn:disabled {
@@ -156,57 +144,49 @@
     }
 
     .btn-primary {
+      border-color: var(--accent);
       background: var(--accent);
       color: var(--accent-ink);
-      border-color: var(--accent);
     }
 
     .btn-primary:hover:not(:disabled) {
       background: var(--accent-hover);
-      color: var(--accent-ink);
-      border-color: var(--accent-hover);
     }
 
     .btn-warm {
-      background: var(--warm-gold);
+      border-color: #b45309;
+      background: #d97706;
       color: #ffffff;
-      border-color: var(--warm-gold);
     }
 
     .btn-warm:hover:not(:disabled) {
-      background: #7f5129;
-      color: #ffffff;
-      border-color: #7f5129;
+      background: #b45309;
     }
 
     .btn-danger {
-      background: var(--surface);
-      color: var(--danger);
-      border-color: #dfb0ab;
+      border-color: var(--danger);
+      background: var(--danger);
+      color: #ffffff;
     }
 
     .btn-danger:hover:not(:disabled) {
-      background: var(--danger-bg);
-      color: var(--danger);
-      border-color: var(--danger);
+      background: #72221b;
     }
 
     .btn-sm {
-      padding: 4px 8px;
+      padding: 5px 9px;
       font-size: 12px;
-      border-radius: 6px;
     }
 
     .table-bar {
-      padding: 9px 20px;
-      background: var(--surface-alt);
-      border-bottom: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      flex-shrink: 0;
+      padding: 10px 20px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
     }
 
     .table-tabs {
@@ -217,172 +197,136 @@
     }
 
     .table-tab {
-      border: 1px solid var(--vacant-border);
-      background: var(--vacant-bg);
-      color: var(--ink);
-      padding: 6px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      opacity: 1;
-      transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-    }
-
-    .table-tab.ongoing {
-      background: var(--ongoing-bg);
-      border-color: var(--ongoing-border);
-      color: var(--ongoing-ink);
-      box-shadow: 0 0 0 2px rgba(156, 102, 56, 0.25), 0 4px 10px rgba(59, 35, 25, 0.14);
-    }
-
-    .table-tab:hover {
-      border-color: var(--accent);
-      opacity: 1;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .table-tab.active {
+      border-color: var(--accent);
       background: var(--accent);
       color: var(--accent-ink);
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(156, 102, 56, 0.45), 0 6px 14px rgba(36, 25, 20, 0.24);
     }
 
     .table-status-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #a5998a;
-      display: inline-block;
+      background: #a8998d;
+      flex-shrink: 0;
     }
 
     .table-tab.ongoing .table-status-dot {
-      background: #7c4416;
-    }
-
-    .table-tab.active .table-status-dot {
-      background: #f6cfa4;
+      background: #16a34a;
     }
 
     .table-badge {
       font-size: 11px;
       padding: 1px 6px;
       border-radius: 999px;
-      background: rgba(36, 25, 20, 0.1);
+      background: rgba(0, 0, 0, 0.08);
     }
 
     .table-tab.active .table-badge {
-      background: rgba(255, 253, 249, 0.22);
-      color: #ffffff;
+      background: rgba(255, 255, 255, 0.2);
     }
 
     .workspace {
-      flex: 1;
-      min-height: 0;
       display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 16px;
-      padding: 14px 20px 18px;
-      max-width: 1480px;
-      width: 100%;
+      grid-template-columns: minmax(0, 1.35fr) minmax(360px, 1fr);
+      gap: 18px;
+      padding: 18px 20px;
+      max-width: 1520px;
       margin: 0 auto;
-      overflow: hidden;
+      align-items: start;
     }
 
     @media (max-width: 980px) {
-      html, body, .app-shell, .workspace {
-        overflow: auto;
-        height: auto;
+      .workspace {
+        grid-template-columns: 1fr;
       }
-      .workspace { grid-template-columns: 1fr; }
     }
 
-    .left-pane {
+    .left-pane, .right-pane {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 16px;
-      overflow-y: auto;
-      min-height: 0;
-    }
-
-    .right-pane {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      overflow-y: auto;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      box-shadow: 0 6px 20px rgba(36, 25, 20, 0.04);
     }
 
     .catalog-controls {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-      position: sticky;
-      top: 0;
-      background: var(--surface);
-      padding-bottom: 8px;
-      z-index: 5;
+      gap: 10px;
+      margin-bottom: 12px;
     }
 
     .catalog-controls input,
     .catalog-controls select {
-      padding: 8px 10px;
+      padding: 8px 11px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: var(--surface-alt);
+      font: inherit;
+      font-size: 13px;
+      background: #ffffff;
       color: var(--ink);
     }
 
-    .catalog-controls input { flex: 1; min-width: 180px; }
+    .catalog-controls input {
+      flex: 1;
+      min-width: 200px;
+    }
 
     .super-cat-title {
-      font-size: 12px;
+      margin: 14px 0 6px;
+      font-size: 13px;
+      font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--muted);
-      margin: 16px 0 6px;
+      letter-spacing: 0.04em;
+      color: var(--accent);
       border-bottom: 1px solid var(--border);
       padding-bottom: 4px;
     }
 
     .sub-cat-title {
-      font-size: 15px;
-      font-weight: 600;
-      margin: 10px 0 8px;
-      color: var(--accent);
+      margin: 10px 0 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
     }
 
     .items-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 9px;
     }
 
     .item-card {
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
       background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 10px 11px;
+      cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 8px;
-      cursor: pointer;
-      transition: border-color 0.15s ease, background-color 0.15s ease;
+      transition: transform 0.08s ease, border-color 0.12s ease;
     }
 
     .item-card:hover:not(.unpriced-item) {
+      transform: translateY(-1px);
       border-color: var(--accent);
-      background: var(--accent-soft);
     }
 
     .item-card.unpriced-item {
@@ -391,17 +335,17 @@
     }
 
     .item-name {
-      font-weight: 600;
       font-size: 13px;
+      font-weight: 700;
       line-height: 1.3;
     }
 
     .item-meta {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      font-size: 13px;
-      font-weight: 700;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
       color: var(--accent);
     }
 
@@ -409,6 +353,9 @@
       display: none;
       flex-direction: column;
       gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
     }
 
     .active-order-controls.visible {
@@ -419,7 +366,6 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      flex-shrink: 0;
     }
 
     .order-meta-grid input,
@@ -428,14 +374,10 @@
       padding: 7px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: var(--surface-alt);
-      font-size: 12px;
+      font: inherit;
+      font-size: 12.5px;
+      background: #ffffff;
       color: var(--ink);
-    }
-
-    #customerNameInput,
-    #tokenNumberInput {
-      text-transform: uppercase;
     }
 
     .kot-strip {
@@ -443,50 +385,38 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      background: var(--warm-gold-soft);
-      border: 1px solid var(--ongoing-border);
+      gap: 8px;
+      padding: 8px 10px;
       border-radius: 8px;
-      padding: 6px 10px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
       font-size: 12px;
-      flex-shrink: 0;
     }
 
     .kot-actions {
       display: flex;
-      flex-wrap: wrap;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .cart-list {
-      flex: 1 1 auto;
-      min-height: 170px;
+      max-height: 290px;
       overflow-y: auto;
-      border-top: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      padding: 2px 0;
+      margin-bottom: 12px;
     }
 
     .cart-row {
       display: grid;
-      grid-template-columns: 1fr auto auto;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 10px;
       align-items: center;
-      gap: 8px;
-      padding: 7px 0;
+      padding: 8px 0;
       border-bottom: 1px dashed var(--border);
       font-size: 13px;
     }
 
-    .cart-row:last-child { border-bottom: none; }
-
-    .kot-tag {
-      font-size: 10px;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      margin-left: 6px;
+    .cart-row:last-child {
+      border-bottom: none;
     }
 
     .qty-box {
@@ -495,309 +425,231 @@
       gap: 6px;
     }
 
+    .kot-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
     .totals-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
       font-size: 13px;
-      display: grid;
-      gap: 4px;
-      flex-shrink: 0;
     }
 
     .totals-line {
       display: flex;
       justify-content: space-between;
+      gap: 10px;
+      margin: 4px 0;
     }
 
     .totals-grand {
       font-size: 16px;
-      font-weight: 700;
-      padding-top: 5px;
-      border-top: 1px solid var(--border);
+      font-weight: 800;
+      padding-top: 6px;
+      margin-top: 6px;
+      border-top: 1px dashed var(--border);
       color: var(--accent);
     }
 
     .pay-modes {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      flex-shrink: 0;
+      gap: 6px;
     }
 
     .pay-mode-btn {
-      padding: 7px 10px;
-      border: 1px solid var(--accent);
+      padding: 7px 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
       border-radius: 8px;
-      background: var(--surface);
-      color: var(--accent);
-      cursor: pointer;
-      font-weight: 600;
+      font: inherit;
       font-size: 12px;
-      opacity: 1;
-    }
-
-    .pay-mode-btn:hover {
-      background: var(--accent-soft);
-      opacity: 1;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .pay-mode-btn.active {
+      border-color: var(--accent);
       background: var(--accent);
       color: var(--accent-ink);
-      border-color: var(--accent);
     }
 
     .flow-box {
-      border: 1px solid var(--border);
       background: var(--surface-alt);
+      border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 10px;
+      padding: 10px;
       font-size: 12px;
-      flex-shrink: 0;
     }
 
     .upi-compact-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 10px;
-      margin-bottom: 6px;
-      padding: 6px 8px;
-      background: #ffffff;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      margin-bottom: 8px;
     }
 
     .upi-qr-preview {
-      width: 72px;
-      height: 72px;
+      width: 84px;
+      height: 84px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
       overflow: hidden;
-      border-radius: 6px;
-      background: #ffffff;
-    }
-
-    .upi-qr-preview img {
-      width: 72px;
-      height: 72px;
-      object-fit: contain;
-      display: block;
     }
 
     .qr-actions {
       display: flex;
       flex-direction: column;
       gap: 4px;
-      flex-shrink: 0;
     }
 
     .wa-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
+      margin-top: 6px;
     }
 
     .wa-row input {
       flex: 1;
-      padding: 6px 10px;
+      padding: 7px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
+      font: inherit;
+      font-size: 12.5px;
       background: #ffffff;
-      font-size: 12px;
     }
 
     .field-error {
       color: var(--danger);
-      font-size: 11px;
-      margin-top: 2px;
-      min-height: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      min-height: 0;
     }
 
     .field-status {
       color: var(--ok);
-      font-size: 11px;
-      margin-top: 2px;
-      min-height: 12px;
+      font-size: 11.5px;
       font-weight: 600;
+      margin-top: 4px;
     }
 
-    .highlight-warning {
-      background: var(--warn-bg);
-      border: 1px solid var(--warn-border);
-      color: var(--warn-ink);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 12px;
+    .muted {
+      color: var(--muted);
     }
-
-    .receipt-sheet {
-      background: #ffffff;
-      border: 1px dashed #9d8c7a;
-      border-radius: 10px;
-      padding: 14px;
-      font-family: "Courier New", Courier, monospace;
-      font-size: 12px;
-      color: #1f1712;
-      line-height: 1.4;
-    }
-
-    .receipt-center { text-align: center; }
-    .receipt-divider {
-      border-top: 1px dashed #b8a999;
-      margin: 8px 0;
-    }
-    .receipt-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 6px 0;
-      font-size: 11px;
-    }
-    .receipt-table th,
-    .receipt-table td {
-      padding: 3px 4px;
-      border-bottom: none;
-      text-align: left;
-    }
-    .receipt-table th.num,
-    .receipt-table td.num,
-    .receipt-table th.qty-col,
-    .receipt-table td.qty-col {
-      text-align: right;
-    }
-    .receipt-service-row td {
-      font-weight: 700;
-      padding-top: 2px;
-      border-bottom: none;
-    }
-    .receipt-gap-row td {
-      height: 10px;
-      padding: 0;
-      border: none;
-    }
-    .receipt-totals-block {
-      margin-top: 8px;
-      font-size: 12px;
-    }
-    .receipt-total-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-      margin-top: 5px;
-    }
-    .receipt-total-label {
-      font-weight: 700;
-      text-align: left;
-    }
-    .receipt-total-val {
-      text-align: right;
-      white-space: nowrap;
-    }
-    .receipt-grand {
-      font-size: 14px;
-      font-weight: 700;
-      padding-top: 4px;
-    }
-
-    .muted { color: var(--muted); }
 
     dialog.app-dialog {
+      width: 96vw;
+      max-width: 780px;
+      max-height: 90vh;
+      padding: 0;
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 0;
-      max-width: 820px;
-      width: calc(100% - 28px);
       background: var(--surface);
       color: var(--ink);
-      box-shadow: 0 18px 48px rgba(36, 25, 20, 0.24);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+      overflow: hidden;
     }
 
     dialog.app-dialog::backdrop {
-      background: rgba(36, 25, 20, 0.55);
+      background: rgba(36, 25, 20, 0.58);
     }
 
     .dialog-header {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      padding: 13px 18px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
     }
 
     .dialog-body {
-      padding: 18px;
-      max-height: 75vh;
+      padding: 16px 18px;
       overflow-y: auto;
+      max-height: calc(90vh - 112px);
     }
 
     .dialog-footer {
-      padding: 12px 18px;
-      border-top: 1px solid var(--border);
       display: flex;
       justify-content: flex-end;
       gap: 8px;
+      padding: 11px 18px;
       background: var(--surface-alt);
+      border-top: 1px solid var(--border);
     }
 
     .settings-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      align-items: start;
+      gap: 14px;
+      margin-bottom: 16px;
     }
 
     .field {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      font-size: 13px;
-      min-width: 0;
-    }
-
-    .sc-inline {
-      display: grid;
-      grid-template-columns: 1fr 90px;
-      gap: 8px;
+      font-size: 12.5px;
     }
 
     .field input[type="number"],
     .field input[type="text"],
-    .field input[type="date"],
     .field select {
-      width: 100%;
       padding: 7px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: var(--surface-alt);
-      color: var(--ink);
+      font: inherit;
+      background: #ffffff;
+    }
+
+    .sc-inline {
+      display: flex;
+      gap: 6px;
     }
 
     .upi-manager {
-      margin-top: 18px;
-      padding-top: 16px;
       border-top: 1px solid var(--border);
+      padding-top: 14px;
     }
 
     .upi-add-row {
-      display: grid;
-      grid-template-columns: 1.4fr 1fr auto;
+      display: flex;
+      flex-wrap: wrap;
       gap: 8px;
-      align-items: center;
-      margin-top: 8px;
+      margin-top: 10px;
     }
 
-    @media (max-width: 640px) {
-      .upi-add-row { grid-template-columns: 1fr; }
+    .upi-add-row input[type="text"] {
+      flex: 1;
+      min-width: 190px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font: inherit;
     }
 
     .upi-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 10px;
     }
 
     .upi-item-card {
@@ -805,16 +657,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 12px;
+      padding: 9px 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
       background: var(--surface-alt);
-      font-size: 12px;
     }
 
     .upi-item-card.active-upi {
-      border-color: var(--ongoing-border);
-      background: var(--warm-gold-soft);
+      border-color: var(--accent);
+      background: #fff9f0;
     }
 
     .upi-item-left {
@@ -825,77 +676,41 @@
     }
 
     .upi-mini-qr {
-      width: 44px;
-      height: 44px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
+      width: 42px;
+      height: 42px;
       background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
       flex-shrink: 0;
-    }
-
-    .upi-mini-qr img {
-      width: 44px;
-      height: 44px;
-      object-fit: contain;
-    }
-
-    table.bills-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      margin-top: 10px;
-    }
-
-    table.bills-table th,
-    table.bills-table td {
-      text-align: left;
-      padding: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    table.bills-table th.sortable {
-      cursor: pointer;
-      user-select: none;
-      color: var(--accent);
-    }
-
-    table.bills-table th.sortable:hover {
-      background: var(--accent-soft);
+      overflow: hidden;
     }
 
     .history-toolbar {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 10px;
-      padding: 10px 12px;
-      background: var(--surface-alt);
-      border: 1px solid var(--border);
-      border-radius: 10px;
       margin-bottom: 12px;
-      font-size: 12px;
     }
 
     .tab-strip {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
       margin-bottom: 14px;
     }
 
     .tab-pill {
-      padding: 6px 12px;
-      border-radius: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--surface-alt);
-      color: var(--ink);
-      font-size: 12px;
-      font-weight: 600;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
       cursor: pointer;
     }
 
@@ -907,18 +722,20 @@
 
     .analytics-grid {
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
+      grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr);
       gap: 14px;
-      align-items: start;
+      align-items: stretch;
     }
 
-    @media (max-width: 900px) {
-      .analytics-grid { grid-template-columns: 1fr; }
+    @media (max-width: 820px) {
+      .analytics-grid {
+        grid-template-columns: 1fr;
+      }
     }
 
     .chart-card {
       border: 1px solid var(--border);
-      background: #ffffff;
+      background: var(--surface-alt);
       border-radius: 10px;
       padding: 12px;
     }
@@ -929,22 +746,210 @@
       display: block;
     }
 
-    #printMount {
+    .bills-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+
+    .bills-table {
+      width: 100%;
+      min-width: 980px;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #ffffff;
+    }
+
+    .bills-table th,
+    .bills-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .bills-table th {
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    .bills-table th.num,
+    .bills-table td.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .bills-table th.sortable {
+      cursor: pointer;
+    }
+
+    .receipt-action-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .highlight-warning {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border: 1px solid #ebd09d;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .receipt-sheet {
+      background: #ffffff;
+      border: 1px solid #cfc5b8;
+      border-top: 3px solid #1b1410;
+      border-bottom: 3px solid #1b1410;
+      border-radius: 2px;
+      padding: 16px 14px;
+      width: 100%;
+      max-width: 360px;
+      margin: 0 auto;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      color: #16100d;
+      line-height: 1.45;
+    }
+
+    .receipt-header-brand {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .receipt-meta-block {
+      margin-top: 4px;
+      font-size: 11.5px;
+    }
+
+    .receipt-meta-row {
+      margin: 2px 0;
+    }
+
+    .receipt-guest-break {
+      border-top: 1px dashed #3d322b;
+      margin: 10px 0 6px;
+    }
+
+    .receipt-center {
+      text-align: center;
+    }
+
+    .receipt-divider {
+      border-top: 1px dashed #4a3e36;
+      margin: 10px 0;
+    }
+
+    .receipt-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 4px 0 6px;
+      font-size: 11.5px;
+    }
+
+    .receipt-table thead th {
+      padding: 4px 3px 5px;
+      border-bottom: 1px dashed #4a3e36;
+      text-align: left;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .receipt-table tbody td {
+      padding: 4px 3px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .receipt-table th.num,
+    .receipt-table td.num,
+    .receipt-table th.qty-col,
+    .receipt-table td.qty-col {
+      text-align: right;
+    }
+
+    .receipt-totals-block {
+      margin-top: 6px;
+      font-size: 12px;
+    }
+
+    .receipt-total-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .receipt-total-label {
+      font-weight: 600;
+    }
+
+    .receipt-total-val {
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .receipt-grand {
+      font-size: 14px;
+      font-weight: 700;
+      padding-top: 6px;
+      margin-top: 6px;
+      border-top: 1px dashed #4a3e36;
+      padding-bottom: 4px;
+    }
+
+    .receipt-philosophy {
+      margin-top: 10px;
+      font-size: 11px;
+      font-style: italic;
+      color: #2c211b;
+    }
+
+    .receipt-philosophy a {
+      color: inherit;
+      text-decoration: underline;
+    }
+
+    .receipt-qr-frame {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      background: #ffffff;
+      border: 2px solid #16100d;
+      border-radius: 4px;
+    }
+
+    .receipt-qr-mount img,
+    .receipt-qr-mount canvas {
+      display: block;
+      width: 148px !important;
+      height: 148px !important;
+      image-rendering: pixelated;
+    }
+
+    #printMount,
+    #receiptSnapshotStage {
       display: none;
     }
 
     @media print {
-      body > .app-shell,
-      body > dialog {
+      body > :not(#printMount) {
         display: none !important;
       }
       #printMount {
         display: block !important;
-        padding: 12px;
-        background: #ffffff;
-        color: #000000;
       }
       .receipt-sheet {
+        max-width: 100%;
         border: none;
         padding: 0;
         max-width: 340px;
@@ -954,21 +959,20 @@
   </style>
 </head>
 <body class="admin-auth-pending">
-  <div class="app-shell">
-    <header>
+  <div id="posAppRoot">
+    <header class="topbar">
       <div class="brand">
-        <a href="/admin/" class="btn">← Admin</a>
-        <h1>POS</h1>
-        <span class="sync-pill" id="dbSyncStatus" title="Supabase sync status">DB: Checking...</span>
-        <span class="sync-pill" id="staffRoleBadge">Role: Loading...</span>
+        <h1>CGS POS</h1>
+        <span class="role-badge" id="staffRoleBadge">Loading role...</span>
+        <span class="sync-pill" id="dbSyncStatus">DB: Connecting...</span>
       </div>
-      <div class="header-actions">
-        <a href="/admin/analytics.html" class="btn" id="linkAdminAnalytics">Sales Analytics</a>
-        <a href="/admin/users.html" class="btn" id="linkManageUsers">Users &amp; Roles</a>
+      <div class="nav-actions">
+        <a href="/admin/analytics.html" class="btn restricted-ctrl" id="linkAdminAnalytics">Sales Analytics</a>
+        <a href="/admin/users.html" class="btn restricted-ctrl" id="linkManageUsers">Users &amp; Roles</a>
         <a href="/admin/account-setup.html" class="btn">My Account</a>
-        <button type="button" class="btn" id="btnOpenSettings">Billing Rules &amp; Tax</button>
-        <button type="button" class="btn" id="btnOpenSales">Bills &amp; Analytics (<span id="todayCount">0</span>)</button>
-        <button type="button" class="btn btn-primary" id="btnExportCsv">Export CSV</button>
+        <button type="button" class="btn restricted-ctrl" id="btnOpenSettings">Billing Rules &amp; Tax</button>
+        <button type="button" class="btn restricted-ctrl" id="btnOpenSales">Bills &amp; Analytics (<span id="todayCount">0</span>)</button>
+        <button type="button" class="btn btn-primary restricted-ctrl" id="btnExportCsv">Export CSV</button>
         <button type="button" class="btn btn-danger" id="btnPosLogout">Sign Out</button>
       </div>
     </header>
@@ -994,19 +998,24 @@
       </section>
 
       <aside class="right-pane">
-        <!-- Shown only when subtotal > 0 -->
         <div class="active-order-controls" id="activeOrderControls">
           <div class="order-meta-grid">
-            <input type="text" id="customerNameInput" placeholder="Customer Name" />
-            <input type="tel" id="customerPhoneInput" maxlength="10" inputmode="numeric" placeholder="Mobile" />
+            <input type="text" id="customerFirstNameInput" maxlength="40" placeholder="First Name (optional)" />
+            <input type="text" id="customerLastNameInput" maxlength="40" placeholder="Last Name (optional)" />
           </div>
+          <div class="field-error" id="customerNameError"></div>
 
           <div class="order-meta-grid">
+            <input type="tel" id="customerPhoneInput" maxlength="10" inputmode="numeric" placeholder="Mobile (10 digits)" />
             <select id="serviceTypeSelect" aria-label="Service type">
               <option value="Dine-in">Dine-in</option>
               <option value="Take away">Take away</option>
             </select>
+          </div>
+
+          <div class="order-meta-grid">
             <input type="text" id="tokenNumberInput" maxlength="3" placeholder="Token # (max 3)" />
+            <div></div>
           </div>
 
           <div class="kot-strip">
@@ -1045,7 +1054,6 @@
           </div>
         </div>
 
-        <!-- Shown only when subtotal > 0 -->
         <div class="active-order-controls" id="activePaymentControls">
           <div class="pay-modes">
             <button type="button" class="pay-mode-btn active" data-mode="UPI">UPI + WA</button>
@@ -1062,7 +1070,6 @@
       </aside>
     </main>
   </div>
-
   <dialog class="app-dialog" id="settingsDialog">
     <div class="dialog-header">
       <strong>Billing Rules, Service Charges &amp; Taxes</strong>
@@ -1101,6 +1108,14 @@
           </label>
           <input type="number" id="sgstRate" min="0" max="28" step="0.5" value="2.5" placeholder="SGST %" />
           <span class="muted" style="font-size:11px;">Default 2.5%; editable manually.</span>
+        </div>
+
+        <div class="field">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+            <input type="checkbox" id="waTextInvoiceEnabled" />
+            <span>Text Based Invoice in WhatsApp</span>
+          </label>
+          <span class="muted" style="font-size:11px;">Shows or hides the text-based invoice block in WhatsApp messages.</span>
         </div>
       </div>
 
@@ -1172,6 +1187,7 @@
       <div class="highlight-warning">
         Verify full payment receipt before closing this billing session.
       </div>
+      <div class="field-error" id="closeBillValidationError" style="margin-bottom:8px;"></div>
       <div id="confirmReceiptPreview"></div>
     </div>
     <div class="dialog-footer">
@@ -1180,41 +1196,13 @@
     </div>
   </dialog>
 
-  <dialog class="app-dialog" id="adjustmentDialog" style="max-width: 520px;">
-    <div class="dialog-header">
-      <strong id="adjDialogTitle">Bill Adjustment (Waive-Off / Refund / Replace)</strong>
-      <button type="button" class="btn btn-sm" data-close-dialog="adjustmentDialog">✕</button>
-    </div>
-    <div class="dialog-body">
-      <input type="hidden" id="adjBillId" />
-      <div class="field" style="margin-bottom:10px;">
-        <label><strong>Adjustment Type</strong></label>
-        <select id="adjTypeSelect">
-          <option value="WAIVE_OFF">Waive-Off</option>
-          <option value="REFUND">Refund</option>
-          <option value="REPLACE">Replace Item(s)</option>
-        </select>
-      </div>
-      <div class="field" style="margin-bottom:10px;">
-        <label><strong>Amount to Waive / Refund (₹)</strong> (0 for pure item replacement)</label>
-        <input type="number" id="adjAmountInput" min="0" step="0.5" value="0" />
-      </div>
-      <div class="field" style="margin-bottom:10px;">
-        <label><strong>Reason / Audit Note *</strong></label>
-        <input type="text" id="adjReasonInput" placeholder="e.g., Guest feedback / Wrong item served" required />
-      </div>
-      <div class="field-error" id="adjErrorMsg"></div>
-    </div>
-    <div class="dialog-footer">
-      <button type="button" class="btn" data-close-dialog="adjustmentDialog">Cancel</button>
-      <button type="button" class="btn btn-primary" id="btnSubmitAdjustment">Record Adjustment</button>
-    </div>
-  </dialog>
-
   <div id="printMount"></div>
+  <div id="receiptSnapshotStage" aria-hidden="true"></div>
 
   <script>
-    const CAFE_CONTACT_PHONE = "999-37-38-851";
+    const CAFE_NAME = "CGS - COFFEE, GRILL & SHOTS";
+    const CAFE_CONTACT_PHONE = () => window.SITE_CONFIG?.phone || "";
+    const CAFE_MENU_URL = "cgscafe.in";
     const RECEIPTS_BUCKET = "receipts";
 
     const STORAGE_KEYS = {
@@ -1228,6 +1216,26 @@
     const tableSyncTimers = new Map();
     let tableSessionsChannel = null;
     let isClaimingTable = false;
+    let currentBillerName = "";
+
+    function hasPerm(permKey) {
+      const resolvedKey = (
+        permKey === "take_order" ||
+        permKey === "send_kot" ||
+        permKey === "settle_bill" ||
+        permKey === "reprint_receipt"
+      )
+        ? "pos_transactions"
+        : permKey;
+
+      if (typeof window.hasPermission === "function") {
+        return window.hasPermission(resolvedKey);
+      }
+      if (typeof window.canStaff === "function") {
+        return window.canStaff(resolvedKey);
+      }
+      return false;
+    }
 
     function getDbClient() {
       return window.supabaseClient || (typeof supabaseClient !== "undefined" ? supabaseClient : null);
@@ -1249,6 +1257,41 @@
       } catch (_) {
         return null;
       }
+    }
+
+    function splitFullName(fullName = "", firstName = "", lastName = "") {
+      const fn = String(firstName || "").trim();
+      const ln = String(lastName || "").trim();
+      if (fn || ln) {
+        return { firstName: fn, lastName: ln };
+      }
+      const tokens = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+      return {
+        firstName: tokens[0] || "",
+        lastName: tokens.slice(1).join(" ") || ""
+      };
+    }
+
+    function formatFullNameDisplay(firstName = "", lastName = "", fallbackFullName = "") {
+      const parts = splitFullName(fallbackFullName, firstName, lastName);
+      return `${parts.firstName} ${parts.lastName}`.trim();
+    }
+
+    function sanitizeNameInput(value) {
+      return String(value || "").replace(/[^a-zA-Z\s.'-]/g, "").toUpperCase();
+    }
+
+    function formatGuestLineValue(billOrTable) {
+      const full = formatFullNameDisplay(
+        billOrTable.customerFirstName || "",
+        billOrTable.customerLastName || "",
+        billOrTable.customerName || ""
+      );
+      const phone = sanitizeTenDigitPhone(billOrTable.customerPhone || "");
+      if (full && phone) return `${full} (${phone})`;
+      if (full) return full;
+      if (phone) return phone;
+      return "WALK-IN GUEST";
     }
 
     async function logPosActivity(activityType, details = {}, table = null, referenceId = null) {
@@ -1322,6 +1365,7 @@
       const client = getDbClient();
       if (!client?.from || !table) return;
       const sortIdx = state.tables.findIndex(t => t.id === table.id);
+      const guestFull = formatFullNameDisplay(table.customerFirstName, table.customerLastName, table.customerName);
       try {
         const { error } = await client.from("pos_table_sessions").upsert([{
           table_id: table.id,
@@ -1329,7 +1373,9 @@
           sort_order: sortIdx >= 0 ? sortIdx : 0,
           service_type: table.serviceType || "Dine-in",
           token_number: table.tokenNumber || null,
-          customer_name: table.customerName || null,
+          customer_first_name: (table.customerFirstName || "").trim() || null,
+          customer_last_name: (table.customerLastName || "").trim() || null,
+          customer_name: guestFull || null,
           customer_phone: table.customerPhone || null,
           wa_phone: table.waPhone || null,
           payment_mode: table.paymentMode || "UPI",
@@ -1360,6 +1406,8 @@
       const hasCart = Array.isArray(table.cart) && table.cart.length > 0;
       const hasKots = Array.isArray(table.kots) && table.kots.length > 0;
       const hasGuestInfo = Boolean(
+        String(table.customerFirstName || "").trim() ||
+        String(table.customerLastName || "").trim() ||
         String(table.customerName || "").trim() ||
         String(table.customerPhone || "").trim() ||
         String(table.tokenNumber || "").trim()
@@ -1372,6 +1420,12 @@
       const rawWa = sanitizeTenDigitPhone(row.wa_phone || "");
       const isManual = Boolean(rawWa && custPhone && rawWa !== custPhone);
       const rawItems = parseCartItems(row.cart_json);
+      const nameParts = splitFullName(
+        row.customer_name || "",
+        row.customer_first_name || "",
+        row.customer_last_name || ""
+      );
+      const fullName = formatFullNameDisplay(nameParts.firstName, nameParts.lastName, row.customer_name || "");
       return {
         id: row.table_id,
         name: formatTableNumber(row.table_name),
@@ -1380,7 +1434,9 @@
         cart: rawItems.map(normalizeCartItem),
         kots: Array.isArray(row.kots_json) ? row.kots_json : [],
         paymentMode: row.payment_mode || "UPI",
-        customerName: normalizeCustomerName(row.customer_name || ""),
+        customerFirstName: sanitizeNameInput(nameParts.firstName),
+        customerLastName: sanitizeNameInput(nameParts.lastName),
+        customerName: fullName,
         customerPhone: custPhone,
         waPhone: isManual ? rawWa : custPhone,
         waPhoneManual: isManual,
@@ -1498,6 +1554,7 @@
     }
 
     async function syncBillingSettingsToSupabase(settings) {
+      if (!hasPerm("edit_billing_rules")) return;
       const client = getDbClient();
       if (!client?.from) return;
       setDbSyncStatus("syncing", "DB: Saving rules...");
@@ -1525,6 +1582,7 @@
           cgstRate: settings.cgstRate,
           sgstEnabled: settings.sgstEnabled,
           sgstRate: settings.sgstRate,
+          waTextInvoiceEnabled: Boolean(settings.waTextInvoiceEnabled),
           activeUpiVpa: settings.upiVpa
         });
 
@@ -1547,13 +1605,17 @@
       const extra = (r.consumption_json && typeof r.consumption_json === "object") ? r.consumption_json : {};
       const receiptUrl = r.receipt_url || extra.receiptUrl || "";
       const lineItems = Array.isArray(extra.consumedItems) ? extra.consumedItems : [];
+      const parts = splitFullName(r.customer_name || "", r.customer_first_name || "", r.customer_last_name || "");
       return {
         id: r.bill_number,
         contactPhone: CAFE_CONTACT_PHONE,
+        billerName: extra.billerName || currentBillerName,
         tableName: formatTableNumber(r.table_name || ""),
         serviceType: r.service_type || "Dine-in",
         tokenNumber: sanitizeToken(r.token_number || ""),
-        customerName: normalizeCustomerName(r.customer_name || ""),
+        customerFirstName: sanitizeNameInput(parts.firstName),
+        customerLastName: sanitizeNameInput(parts.lastName),
+        customerName: formatFullNameDisplay(parts.firstName, parts.lastName, r.customer_name || ""),
         customerPhone: sanitizeTenDigitPhone(r.customer_phone || ""),
         date: r.bill_date,
         time: r.bill_time,
@@ -1610,6 +1672,7 @@
             cgstRate: Number(settingsRow.cgst_rate ?? remoteJson.cgstRate ?? 2.5),
             sgstEnabled: Boolean(settingsRow.sgst_enabled),
             sgstRate: Number(settingsRow.sgst_rate ?? remoteJson.sgstRate ?? 2.5),
+            waTextInvoiceEnabled: Boolean(remoteJson.waTextInvoiceEnabled ?? state.settings.waTextInvoiceEnabled),
             upiVpa: settingsRow.active_upi_vpa || remoteJson.upiVpa || state.settings.upiVpa
           };
           const normalizedUpi = normalizeUpiSettings(merged);
@@ -1688,10 +1751,10 @@
     function createDefaultTables() {
       const nowIso = new Date().toISOString();
       return [
-        { id: "T1", name: "1", startedAt: nowIso, cart: [], kots: [], paymentMode: "UPI", customerName: "", customerPhone: "", waPhone: "", waPhoneManual: false, serviceType: "Dine-in", tokenNumber: "" },
-        { id: "T2", name: "2", startedAt: nowIso, cart: [], kots: [], paymentMode: "UPI", customerName: "", customerPhone: "", waPhone: "", waPhoneManual: false, serviceType: "Dine-in", tokenNumber: "" },
-        { id: "T3", name: "3", startedAt: nowIso, cart: [], kots: [], paymentMode: "UPI", customerName: "", customerPhone: "", waPhone: "", waPhoneManual: false, serviceType: "Dine-in", tokenNumber: "" },
-        { id: "T4", name: "4", startedAt: nowIso, cart: [], kots: [], paymentMode: "UPI", customerName: "", customerPhone: "", waPhone: "", waPhoneManual: false, serviceType: "Dine-in", tokenNumber: "" }
+        { id: "T1", name: "1", startedAt: nowIso, cart: [], kots: [], paymentMode: "UPI", customerFirstName: "", customerLastName: "", customerName: "", customerPhone: "", waPhone: "", waPhoneManual: false, serviceType: "Dine-in", tokenNumber: "" },
+        { id: "T2", name: "2", startedAt: nowIso, cart: [], kots: [], paymentMode: "UPI", customerFirstName: "", customerLastName: "", customerName: "", customerPhone: "", waPhone: "", waPhoneManual: false, serviceType: "Dine-in", tokenNumber: "" },
+        { id: "T3", name: "3", startedAt: nowIso, cart: [], kots: [], paymentMode: "UPI", customerFirstName: "", customerLastName: "", customerName: "", customerPhone: "", waPhone: "", waPhoneManual: false, serviceType: "Dine-in", tokenNumber: "" },
+        { id: "T4", name: "4", startedAt: nowIso, cart: [], kots: [], paymentMode: "UPI", customerFirstName: "", customerLastName: "", customerName: "", customerPhone: "", waPhone: "", waPhoneManual: false, serviceType: "Dine-in", tokenNumber: "" }
       ];
     }
 
@@ -1722,6 +1785,7 @@
         scEnabled: false,
         scType: "percent",
         scValue: 5,
+        waTextInvoiceEnabled: false,
         upiVpa: DEFAULT_UPI_VPA,
         activeUpiId: "upi-default",
         upiAccounts: [
@@ -1756,10 +1820,6 @@
 
     function sanitizeToken(value) {
       return String(value || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 3);
-    }
-
-    function normalizeCustomerName(value) {
-      return String(value || "").toUpperCase();
     }
 
     function formatTableNumber(name) {
@@ -2097,6 +2157,7 @@
             const custPhone = sanitizeTenDigitPhone(t.customerPhone || "");
             const rawWa = sanitizeTenDigitPhone(t.waPhone || "");
             const isManual = Boolean(t.waPhoneManual || (rawWa && custPhone && rawWa !== custPhone));
+            const nameParts = splitFullName(t.customerName || "", t.customerFirstName || "", t.customerLastName || "");
             return {
               id: t.id || `T${idx + 1}`,
               name: formatTableNumber(t.name || String(idx + 1)),
@@ -2104,7 +2165,9 @@
               cart: Array.isArray(t.cart) ? t.cart.map(normalizeCartItem) : [],
               kots: Array.isArray(t.kots) ? t.kots : [],
               paymentMode: t.paymentMode || "UPI",
-              customerName: normalizeCustomerName(t.customerName || ""),
+              customerFirstName: sanitizeNameInput(nameParts.firstName),
+              customerLastName: sanitizeNameInput(nameParts.lastName),
+              customerName: formatFullNameDisplay(nameParts.firstName, nameParts.lastName, t.customerName || ""),
               customerPhone: custPhone,
               waPhone: isManual ? rawWa : custPhone,
               waPhoneManual: isManual,
@@ -2267,11 +2330,16 @@
         });
       });
 
-      document.getElementById("btnRemoveTable").disabled = state.tables.length <= 1;
+      document.getElementById("btnRemoveTable").disabled = state.tables.length <= 1 || !hasPerm("pos_transactions");
     }
 
     function addToCart(itemId) {
       const noticeEl = document.getElementById("catalogPriceNotice");
+      if (!hasPerm("pos_transactions")) {
+        if (noticeEl) noticeEl.textContent = "Your role does not have Core POS Transactions permission.";
+        return;
+      }
+
       const menuItem = state.menu.find(i => String(i.id) === String(itemId));
       if (!menuItem) return;
 
@@ -2307,6 +2375,12 @@
     }
 
     function changeQty(itemId, delta) {
+      const noticeEl = document.getElementById("catalogPriceNotice");
+      if (!hasPerm("pos_transactions")) {
+        if (noticeEl) noticeEl.textContent = "Your role does not have Core POS Transactions permission.";
+        return;
+      }
+
       const table = getActiveTable();
       const idx = table.cart.findIndex(c => String(c.id) === String(itemId));
       if (idx === -1) return;
@@ -2376,13 +2450,19 @@
       const table = getActiveTable();
       const tableLabel = formatTableDisplay(table.name);
       const cartList = document.getElementById("cartList");
+      const canTransact = hasPerm("pos_transactions");
 
-      const custNameEl = document.getElementById("customerNameInput");
+      const firstNameEl = document.getElementById("customerFirstNameInput");
+      const lastNameEl = document.getElementById("customerLastNameInput");
+      const nameErrEl = document.getElementById("customerNameError");
       const custPhoneEl = document.getElementById("customerPhoneInput");
       const serviceTypeEl = document.getElementById("serviceTypeSelect");
       const tokenEl = document.getElementById("tokenNumberInput");
 
-      if (custNameEl) custNameEl.value = table.customerName || "";
+      const nameParts = splitFullName(table.customerName, table.customerFirstName, table.customerLastName);
+      if (firstNameEl) firstNameEl.value = nameParts.firstName;
+      if (lastNameEl) lastNameEl.value = nameParts.lastName;
+      if (nameErrEl) nameErrEl.textContent = "";
       if (custPhoneEl) custPhoneEl.value = table.customerPhone || "";
       if (serviceTypeEl) serviceTypeEl.value = table.serviceType || "Dine-in";
       if (tokenEl) tokenEl.value = table.tokenNumber || "";
@@ -2395,14 +2475,14 @@
       if (table.kots.length > 0) {
         const lastKot = table.kots[table.kots.length - 1];
         kotLabelEl.innerHTML = `<strong>KOT:</strong> #${lastKot.kotNumber} (${table.kots.length} sent)${unsentTotal > 0 ? ` • <span style="color:var(--danger);font-weight:700;">${unsentTotal} unsent</span>` : ""}`;
-        btnReprintKot.disabled = false;
+        btnReprintKot.disabled = !canTransact;
       } else {
         kotLabelEl.innerHTML = unsentTotal > 0
           ? `<strong>KOT:</strong> None (<span style="color:var(--danger);font-weight:700;">${unsentTotal} unsent</span>)`
           : `<strong>KOT:</strong> None`;
         btnReprintKot.disabled = true;
       }
-      btnSendKot.disabled = unsentTotal <= 0;
+      btnSendKot.disabled = !canTransact || unsentTotal <= 0;
 
       if (table.cart.length === 0) {
         cartList.innerHTML = `<p class="muted" style="text-align:center; padding:24px 0;">Tap any menu item to add to ${escapeHtml(tableLabel)}.</p>`;
@@ -2422,9 +2502,9 @@
                 <div class="muted" style="font-size:12px;">₹${item.price.toFixed(2)} each</div>
               </div>
               <div class="qty-box">
-                <button type="button" class="btn btn-sm" data-action="dec" data-id="${escapeAttr(item.id)}">−</button>
+                <button type="button" class="btn btn-sm" data-action="dec" data-id="${escapeAttr(item.id)}" ${canTransact ? "" : "disabled"}>−</button>
                 <span><strong>${item.qty}</strong></span>
-                <button type="button" class="btn btn-sm" data-action="inc" data-id="${escapeAttr(item.id)}">+</button>
+                <button type="button" class="btn btn-sm" data-action="inc" data-id="${escapeAttr(item.id)}" ${canTransact ? "" : "disabled"}>+</button>
               </div>
               <div style="min-width:72px; text-align:right; font-weight:700;">
                 ₹${(item.price * item.qty).toFixed(2)}
@@ -2481,7 +2561,7 @@
         b.classList.toggle("active", b.dataset.mode === table.paymentMode);
       });
 
-      renderPaymentFlow(calc.grandTotal);
+      renderPaymentFlow(calc.grandTotal, canTransact);
     }
 
     function getUpiPayUri(vpa, amount) {
@@ -2490,7 +2570,7 @@
       return `upi://pay?pa=${encodeURIComponent(cleanVpa)}&pn=${encodeURIComponent("CGS - COFFEE, GRILL & SHOTS")}&am=${encodeURIComponent(amt)}&cu=INR`;
     }
 
-    function renderQrIntoElement(container, payloadText, customQrDataUrl = "", size = 72) {
+    function renderQrIntoElement(container, payloadText, customQrDataUrl = "", size = 96) {
       if (!container) return;
       container.innerHTML = "";
 
@@ -2510,21 +2590,229 @@
             text: payloadText,
             width: size,
             height: size,
-            correctLevel: QRCode.CorrectLevel.M
+            colorDark: "#140e0b",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.H
           });
           return;
         } catch (_) {}
       }
 
       const fallbackImg = document.createElement("img");
-      fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(payloadText)}`;
+      fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&ecc=H&margin=2&data=${encodeURIComponent(payloadText)}`;
       fallbackImg.alt = "UPI QR Code";
       fallbackImg.style.width = `${size}px`;
       fallbackImg.style.height = `${size}px`;
       container.appendChild(fallbackImg);
     }
 
-    function renderPaymentFlow(grandTotal) {
+    function buildLiveDraftBillForTable(table, grandTotal) {
+      const subtotal = table.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const calc = computeBillBreakdown(subtotal);
+      calc.grandTotal = Number(grandTotal ?? calc.grandTotal);
+      const activeUpi = getActiveUpiAccount(state.settings);
+      const now = new Date();
+      const tableNum = formatTableNumber(table.name);
+      const activeId = table.activeBillNumber || `TBL${tableNum}-${now.getHours().toString().padStart(2, "0")}${now.getMinutes().toString().padStart(2, "0")}`;
+      const guestFull = formatFullNameDisplay(table.customerFirstName, table.customerLastName, table.customerName);
+      return {
+        id: activeId,
+        contactPhone: CAFE_CONTACT_PHONE,
+        billerName: currentBillerName,
+        tableId: table.id,
+        tableName: tableNum,
+        startedAt: table.startedAt || now.toISOString(),
+        serviceType: table.serviceType || "Dine-in",
+        tokenNumber: table.tokenNumber || "",
+        customerFirstName: table.customerFirstName || "",
+        customerLastName: table.customerLastName || "",
+        customerName: guestFull,
+        customerPhone: sanitizeTenDigitPhone(table.customerPhone || ""),
+        date: getLocalDateKey(now),
+        time: now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        dateTimeLabel: formatReceiptDateTime(now),
+        lineItems: table.cart.map(i => ({
+          id: i.id,
+          name: i.name,
+          price: Number(i.price),
+          qty: Number(i.qty)
+        })),
+        services: table.kots || [],
+        itemsSummary: table.cart.map(i => `${i.name} x${i.qty}`).join(", "),
+        mode: table.paymentMode,
+        upiVpa: table.paymentMode === "UPI" ? activeUpi.vpa : "",
+        receiptUrl: "",
+        subtotal: calc.subtotal,
+        scEnabled: calc.scEnabled,
+        serviceCharge: calc.serviceCharge,
+        cgstEnabled: calc.cgstEnabled,
+        cgstRate: calc.cgstRate,
+        cgstAmount: calc.cgstAmount,
+        sgstEnabled: calc.sgstEnabled,
+        sgstRate: calc.sgstRate,
+        sgstAmount: calc.sgstAmount,
+        gstAmount: calc.gstAmount,
+        grandTotal: calc.grandTotal
+      };
+    }
+
+    async function renderReceiptImageCanvas(bill) {
+      const stage = document.getElementById("receiptSnapshotStage");
+      if (!stage) return null;
+
+      stage.style.display = "block";
+      stage.style.position = "fixed";
+      stage.style.left = "-9999px";
+      stage.style.top = "0";
+      stage.style.width = "360px";
+      stage.style.background = "#ffffff";
+      stage.innerHTML = buildBillReceiptHtml(bill);
+      hydrateReceiptQrCodes(stage);
+
+      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 60)));
+
+      let canvas = null;
+      if (typeof window.html2canvas === "function") {
+        canvas = await window.html2canvas(stage.firstElementChild || stage, {
+          backgroundColor: "#ffffff",
+          scale: 2,
+          useCORS: true,
+          logging: false
+        });
+      }
+
+      stage.style.display = "none";
+      stage.innerHTML = "";
+      return canvas;
+    }
+
+    async function uploadReceiptAssetToStorage(bill, pngBlob = null) {
+      const client = getDbClient();
+      if (!client?.storage) return "";
+      try {
+        const dateFolder = bill.date || getLocalDateKey();
+        if (pngBlob) {
+          const pngPath = `${dateFolder}/${bill.id}.png`;
+          const { error: pngErr } = await client.storage
+            .from(RECEIPTS_BUCKET)
+            .upload(pngPath, pngBlob, { contentType: "image/png", upsert: true });
+          if (!pngErr) {
+            const { data: pngPub } = client.storage.from(RECEIPTS_BUCKET).getPublicUrl(pngPath);
+            if (pngPub?.publicUrl) return pngPub.publicUrl;
+          }
+        }
+
+        const receiptHtmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Receipt ${escapeHtml(bill.id)}</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>
+  <style>
+    body { font-family: "Courier New", Courier, monospace; background: #f6f1ea; padding: 20px; display: flex; justify-content: center; }
+    .receipt-sheet { background: #fff; border: 1px solid #cfc5b8; border-top: 3px solid #1b1410; border-bottom: 3px solid #1b1410; border-radius: 2px; padding: 16px 14px; width: 100%; max-width: 360px; font-size: 12px; color: #16100d; line-height: 1.45; }
+    .receipt-header-brand { font-size: 15px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+    .receipt-meta-block { margin-top: 4px; font-size: 11.5px; }
+    .receipt-meta-row { margin: 2px 0; }
+    .receipt-guest-break { border-top: 1px dashed #3d322b; margin: 10px 0 6px; }
+    .receipt-center { text-align: center; }
+    .receipt-divider { border-top: 1px dashed #4a3e36; margin: 10px 0; }
+    .receipt-table { width: 100%; border-collapse: collapse; margin: 4px 0 6px; font-size: 11.5px; }
+    .receipt-table thead th { padding: 4px 3px 5px; border-bottom: 1px dashed #4a3e36; text-align: left; font-weight: 700; text-transform: uppercase; }
+    .receipt-table tbody td { padding: 4px 3px; text-align: left; vertical-align: top; }
+    .receipt-table th.num, .receipt-table td.num, .receipt-table th.qty-col, .receipt-table td.qty-col { text-align: right; }
+    .receipt-totals-block { margin-top: 6px; font-size: 12px; }
+    .receipt-total-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
+    .receipt-total-label { font-weight: 600; }
+    .receipt-total-val { white-space: nowrap; font-weight: 600; }
+    .receipt-grand { font-size: 14px; font-weight: 700; padding-top: 6px; margin-top: 6px; border-top: 1px dashed #4a3e36; padding-bottom: 4px; }
+    .receipt-philosophy { margin-top: 10px; font-size: 11px; font-style: italic; color: #2c211b; }
+    .receipt-philosophy a { color: inherit; text-decoration: underline; }
+    .receipt-qr-frame { display: inline-flex; align-items: center; justify-content: center; padding: 10px; background: #fff; border: 2px solid #16100d; border-radius: 4px; }
+    .receipt-qr-mount img, .receipt-qr-mount canvas { display: block; width: 148px !important; height: 148px !important; image-rendering: pixelated; }
+  </style>
+</head>
+<body>
+  ${buildBillReceiptHtml(bill)}
+  <script>
+    document.querySelectorAll(".receipt-qr-mount").forEach(function(el) {
+      var customQr = el.getAttribute("data-custom-qr");
+      var payload = el.getAttribute("data-qr-payload");
+      if (customQr) {
+        el.innerHTML = '<img src="' + customQr + '" alt="UPI QR" style="width:148px;height:148px;display:block;" />';
+      } else if (typeof QRCode === "function") {
+        new QRCode(el, { text: payload, width: 148, height: 148, colorDark: "#140e0b", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
+      }
+    });
+  <\/script>
+</body>
+</html>`;
+
+        const htmlPath = `${dateFolder}/${bill.id}.html`;
+        const htmlBlob = new Blob([receiptHtmlDoc], { type: "text/html;charset=utf-8" });
+        const { error: uploadErr } = await client.storage
+          .from(RECEIPTS_BUCKET)
+          .upload(htmlPath, htmlBlob, { contentType: "text/html;charset=utf-8", upsert: true });
+
+        if (uploadErr) {
+          console.warn("Receipt storage upload failed:", uploadErr.message);
+          return "";
+        }
+
+        const { data: pubData } = client.storage.from(RECEIPTS_BUCKET).getPublicUrl(htmlPath);
+        return pubData?.publicUrl || "";
+      } catch (err) {
+        console.warn("uploadReceiptAssetToStorage error:", err);
+        return "";
+      }
+    }
+
+    async function copyReceiptImageToClipboard(bill) {
+      const st = document.getElementById("waStatusMsg");
+      const err = document.getElementById("waErrorMsg");
+      if (err) err.textContent = "";
+
+      try {
+        const canvas = await renderReceiptImageCanvas(bill);
+        if (!canvas) {
+          if (err) err.textContent = "Receipt image renderer is unavailable.";
+          return;
+        }
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1.0));
+        if (!blob) {
+          if (err) err.textContent = "Could not generate receipt PNG.";
+          return;
+        }
+
+        const uploadedUrl = await uploadReceiptAssetToStorage(bill, blob);
+        if (uploadedUrl) {
+          const table = getActiveTable();
+          if (table) table.lastReceiptUrl = uploadedUrl;
+        }
+
+        if (navigator.clipboard && typeof ClipboardItem === "function" && navigator.clipboard.write) {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            if (st) st.textContent = "Receipt image copied to clipboard.";
+            return;
+          } catch (_) {}
+        }
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${bill.id || "cgs-receipt"}.png`;
+        link.click();
+        URL.revokeObjectURL(url);
+        if (st) st.textContent = "Clipboard image paste unsupported here; downloaded receipt PNG instead.";
+      } catch (e) {
+        if (err) err.textContent = e?.message || "Failed to copy receipt image.";
+      }
+    }
+
+    function renderPaymentFlow(grandTotal, canTransact = true) {
       const table = getActiveTable();
       const box = document.getElementById("paymentFlowBox");
       const closeBtn = document.getElementById("btnCloseTransaction");
@@ -2554,8 +2842,8 @@
             placeholder="WhatsApp number (10 digits)"
             value="${escapeAttr(effectiveWaPhone)}"
           />
-          <button type="button" class="btn btn-sm btn-primary" id="btnSendWa" ${hasValidWa ? "" : "disabled"}>
-            Send WA
+          <button type="button" class="btn btn-sm btn-primary" id="btnSendWa" ${(hasValidWa && canTransact) ? "" : "disabled"}>
+            Send Bill on WhatsApp
           </button>
         </div>
         <div class="field-error" id="waErrorMsg"></div>
@@ -2571,19 +2859,15 @@
               <div class="muted" style="font-size:11px;">Amount: <strong>₹${grandTotal.toFixed(2)}</strong></div>
             </div>
             <div class="qr-actions">
-              <a class="btn btn-sm" href="${escapeAttr(upiUri)}">UPI App</a>
-              <button type="button" class="btn btn-sm" id="btnCopyUpi">Copy UPI</button>
+              <button type="button" class="btn btn-sm" id="btnCopyReceipt">Copy Receipt</button>
             </div>
           </div>
           ${waSectionHtml}
         `;
-        renderQrIntoElement(document.getElementById("upiQrBox"), upiUri, activeUpi.customQrDataUrl, 72);
-        document.getElementById("btnCopyUpi").addEventListener("click", async () => {
-          try {
-            await navigator.clipboard.writeText(activeVpa);
-            const st = document.getElementById("waStatusMsg");
-            if (st) st.textContent = `Copied UPI ID: ${activeVpa}`;
-          } catch (_) {}
+        renderQrIntoElement(document.getElementById("upiQrBox"), upiUri, activeUpi.customQrDataUrl, 84);
+        document.getElementById("btnCopyReceipt").addEventListener("click", () => {
+          const draftBill = buildLiveDraftBillForTable(table, grandTotal);
+          copyReceiptImageToClipboard(draftBill);
         });
       } else if (table.paymentMode === "CASH") {
         box.innerHTML = `
@@ -2613,79 +2897,143 @@
         saveTablesState();
 
         const valid = /^[6-9]\d{9}$/.test(cleaned);
-        btnSendWa.disabled = !valid;
+        btnSendWa.disabled = !valid || !canTransact;
         waErr.textContent = cleaned.length > 0 && !valid
           ? "Enter a valid 10-digit mobile number starting with 6–9."
           : "";
       });
 
       btnSendWa.addEventListener("click", () => {
+        if (!canTransact) {
+          waErr.textContent = "Your role does not have Core POS Transactions permission.";
+          return;
+        }
         const cleaned = sanitizeTenDigitPhone(waInput.value);
         if (!/^[6-9]\d{9}$/.test(cleaned)) {
           waErr.textContent = "Enter a valid 10-digit WhatsApp number first.";
           return;
         }
         waErr.textContent = "";
-        sendWhatsAppInvoice(cleaned, grandTotal);
+        sendWhatsAppInvoice(cleaned, grandTotal, null, table.lastReceiptUrl || "");
       });
 
-      closeBtn.disabled = false;
+      closeBtn.disabled = !canTransact;
     }
 
-    function buildWhatsAppMessage(table, calc, billId = null, receiptUrl = "") {
-      const itemsText = table.cart
-        .map(i => `• ${i.name} x${i.qty} = ₹${(i.price * i.qty).toFixed(2)}`)
-        .join("\n");
+    function buildTextInvoiceBlock(table, calc, bill = null) {
+      const nowLabel = bill?.dateTimeLabel || formatReceiptDateTime();
+      const guestLine = formatGuestLineValue(bill || table);
+      const serviceType = bill?.serviceType || table.serviceType || "Dine-in";
+      const tokenNo = bill?.tokenNumber || table.tokenNumber || "";
+      const seatLine = serviceType === "Take away"
+        ? `TOKEN: ${tokenNo || "-"} (Take away)`
+        : `${formatTableDisplay(bill?.tableName || table.name).toUpperCase()} (Dine-in)`;
+
+      const items = Array.isArray(bill?.lineItems) && bill.lineItems.length > 0
+        ? bill.lineItems
+        : table.cart;
+
+      const itemLines = items.map(i => {
+        const nameUpper = String(i.name || "").toUpperCase().slice(0, 22).padEnd(22, " ");
+        const qtyStr = String(Number(i.qty || 1)).padStart(2, " ");
+        const amtStr = `₹${(Number(i.price || 0) * Number(i.qty || 1)).toFixed(2)}`.padStart(9, " ");
+        return `${nameUpper} ${qtyStr} ${amtStr}`;
+      });
+
+      const summaryLines = [
+        `SUBTOTAL              ₹${Number(calc.subtotal || 0).toFixed(2)}`
+      ];
+      if (Number(calc.serviceCharge || 0) > 0) {
+        summaryLines.push(`SERVICE CHARGES       ₹${Number(calc.serviceCharge).toFixed(2)}`);
+      }
+      if (Number(calc.cgstAmount || 0) > 0) {
+        summaryLines.push(`CGST (${calc.cgstRate}%)        ₹${Number(calc.cgstAmount).toFixed(2)}`);
+      }
+      if (Number(calc.sgstAmount || 0) > 0) {
+        summaryLines.push(`SGST (${calc.sgstRate}%)        ₹${Number(calc.sgstAmount).toFixed(2)}`);
+      }
+
+      const invoiceLines = [
+        `========================================`,
+        `${CAFE_NAME}`,
+        `Phone: ${CAFE_CONTACT_PHONE()}`,
+        `========================================`,
+        `DT     : ${nowLabel}`,
+        `SEAT   : ${seatLine}`,
+        `GUEST  : ${guestLine}`,
+        `BILLER : ${bill?.billerName || currentBillerName}`,
+        "----------------------------------------",
+        "ITEM                   QTY        AMT",
+        "----------------------------------------",
+        ...itemLines,
+        "----------------------------------------",
+        ...summaryLines,
+        `========================================`
+      ].join("\n");
+
+      return `\`\`\`\n${invoiceLines}\n\`\`\``;
+    }
+
+    function getFallbackSupabaseReceiptUrl(billId = null, billObj = null) {
+      const client = getDbClient();
+      const dateKey = billObj?.date || getLocalDateKey();
+      const tableNum = formatTableNumber(billObj?.tableName || getActiveTable().name);
+      const docId = billId || billObj?.id || `TABLE-${tableNum}`;
+      const filePath = `${dateKey}/${docId}.png`;
+      if (client?.storage) {
+        try {
+          const { data } = client.storage.from(RECEIPTS_BUCKET).getPublicUrl(filePath);
+          if (data?.publicUrl) return data.publicUrl;
+        } catch (_) {}
+      }
+      return `https://aastenbsntpdxknonyyr.supabase.co/storage/v1/object/public/${RECEIPTS_BUCKET}/${filePath}`;
+    }
+
+    function buildWhatsAppMessage(table, calc, billId = null, receiptUrl = "", billObj = null) {
+      const guestFull = formatFullNameDisplay(
+        billObj?.customerFirstName || table.customerFirstName || "",
+        billObj?.customerLastName || table.customerLastName || "",
+        billObj?.customerName || table.customerName || ""
+      );
+      const greeting = guestFull ? `Dear *${guestFull}*,` : `Hello,`;
+      const activeVpa = getActiveUpiAccount(state.settings).vpa;
+      const payableAmount = Number(calc.grandTotal || 0).toFixed(2);
+      const linkToUse = receiptUrl || billObj?.receiptUrl || table.lastReceiptUrl || getFallbackSupabaseReceiptUrl(billId, billObj);
 
       const lines = [
-        `*CGS - COFFEE, GRILL & SHOTS*`,
-        billId ? `Bill No: *${billId}*` : `Table: *${formatTableDisplay(table.name)}*`,
-        `Service: *${table.serviceType || "Dine-in"}*${table.tokenNumber ? ` | Token: *${table.tokenNumber}*` : ""}`,
-        table.customerName ? `Guest: *${table.customerName}*` : "",
-        `------------------------`,
-        itemsText,
-        `------------------------`,
-        `Subtotal: ₹${calc.subtotal.toFixed(2)}`
+        greeting,
+        "",
+        "Thank you for visiting *CGS - Coffee, Grill & Shots* today. We loved hosting you and hope you had a comforting break with us.",
+        "",
+        `*Our philosophy & space: _${CAFE_MENU_URL}_*`,
+        "",
+        "Pull up a chair again anytime—we're always ready to welcome you back.",
+        "",
+        "```========================================",
+        `TOTAL PAYABLE: ₹${payableAmount}`,
+        `UPI ID: ${activeVpa}`,
+        "========================================```",
+        "",
+        "To view the detailed bill, click here",
+        linkToUse,
+        "",
+        "_Warm regards_,",
+        "*Team CGS*"
       ];
 
-      if (calc.scEnabled) {
-        lines.push(`Service Charges: ₹${calc.serviceCharge.toFixed(2)}`);
-      }
-      if (calc.cgstEnabled) {
-        lines.push(`CGST (${calc.cgstRate}%): ₹${calc.cgstAmount.toFixed(2)}`);
-      }
-      if (calc.sgstEnabled) {
-        lines.push(`SGST (${calc.sgstRate}%): ₹${calc.sgstAmount.toFixed(2)}`);
-      }
-      lines.push(`*Total Payable: ₹${calc.grandTotal.toFixed(2)}*`);
-
-      if (receiptUrl) {
-        lines.push(``);
-        lines.push(`Digital Receipt: ${receiptUrl}`);
+      if (state.settings.waTextInvoiceEnabled) {
+        lines.push(buildTextInvoiceBlock(table, calc, billObj));
       }
 
-      if (table.paymentMode === "UPI") {
-        const activeVpa = getActiveUpiAccount(state.settings).vpa;
-        lines.push(``);
-        lines.push(`Pay via UPI ID: *${activeVpa}*`);
-        lines.push(`UPI Link: ${getUpiPayUri(activeVpa, calc.grandTotal)}`);
-      } else {
-        lines.push(`Payment Mode: *${table.paymentMode}*`);
-      }
-
-      lines.push(``);
-      lines.push(`Contact: ${CAFE_CONTACT_PHONE}`);
-      lines.push(`Thank you for visiting!`);
-
-      return lines.filter(Boolean).join("\n");
+      return lines.join("\n");
     }
 
-    function sendWhatsAppInvoice(tenDigitPhone, grandTotal, billId = null, receiptUrl = "") {
+    function sendWhatsAppInvoice(tenDigitPhone, grandTotal, billId = null, receiptUrl = "", billObj = null) {
       const table = getActiveTable();
       const subtotal = table.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
       const calc = computeBillBreakdown(subtotal);
       calc.grandTotal = grandTotal;
-      const msg = buildWhatsAppMessage(table, calc, billId, receiptUrl);
+      const msg = buildWhatsAppMessage(table, calc, billId, receiptUrl, billObj);
       const url = `https://wa.me/91${tenDigitPhone}?text=${encodeURIComponent(msg)}`;
       window.open(url, "_blank", "noopener,noreferrer");
       const st = document.getElementById("waStatusMsg");
@@ -2700,19 +3048,20 @@
         </tr>
       `).join("");
 
+      const guestFull = formatFullNameDisplay(table.customerFirstName, table.customerLastName, table.customerName);
+
       return `
         <div class="receipt-sheet">
           <div class="receipt-center">
-            <div style="font-size:15px; font-weight:700;">KITCHEN ORDER TICKET (KOT)</div>
+            <div class="receipt-header-brand">KITCHEN ORDER TICKET (KOT)</div>
             <div>${isReprint ? "<strong>*** DUPLICATE / REPRINT ***</strong>" : "CGS - COFFEE, GRILL &amp; SHOTS"}</div>
             <div>${escapeHtml(kotEntry.timeLabel || formatReceiptDateTime())}</div>
           </div>
           <div class="receipt-divider"></div>
           <div><strong>KOT #:</strong> ${escapeHtml(String(kotEntry.kotNumber))}</div>
           <div><strong>Table:</strong> ${escapeHtml(formatTableDisplay(table.name))}</div>
-          <div><strong>Service:</strong> ${escapeHtml(kotEntry.serviceType || table.serviceType || "Dine-in")}</div>
-          ${(kotEntry.tokenNumber || table.tokenNumber) ? `<div><strong>Token #:</strong> ${escapeHtml(kotEntry.tokenNumber || table.tokenNumber)}</div>` : ""}
-          ${table.customerName ? `<div><strong>Guest:</strong> ${escapeHtml(table.customerName)}</div>` : ""}
+          ${guestFull ? `<div><strong>Guest:</strong> ${escapeHtml(guestFull)}</div>` : ""}
+          <div><strong>Biller:</strong> ${escapeHtml(currentBillerName)}</div>
           <div class="receipt-divider"></div>
           <table class="receipt-table">
             <thead>
@@ -2732,10 +3081,12 @@
     function printHtmlContent(html) {
       const mount = document.getElementById("printMount");
       mount.innerHTML = html;
+      hydrateReceiptQrCodes(mount);
       window.print();
     }
 
     function sendKotForActiveTable() {
+      if (!hasPerm("pos_transactions")) return;
       const table = getActiveTable();
       const unsentItems = table.cart
         .filter(i => (i.unsentQty || 0) > 0)
@@ -2776,6 +3127,7 @@
     }
 
     function reprintLastKotForActiveTable() {
+      if (!hasPerm("pos_transactions")) return;
       const table = getActiveTable();
       if (!table.kots.length) return;
       const lastKot = table.kots[table.kots.length - 1];
@@ -2791,11 +3143,6 @@
       const activeUpi = getActiveUpiAccount(state.settings);
       const upiVpa = bill.upiVpa || activeUpi.vpa;
       const upiUri = getUpiPayUri(upiVpa, bill.grandTotal);
-      const isTakeAway = bill.serviceType === "Take away";
-      const tableColHeader = isTakeAway ? "Token" : "Table";
-      const tableColValue = isTakeAway
-        ? (bill.tokenNumber || "-")
-        : formatTableNumber(bill.tableName);
 
       const lineItems = Array.isArray(bill.lineItems) && bill.lineItems.length > 0
         ? bill.lineItems
@@ -2821,22 +3168,6 @@
             </tr>
           `;
 
-      const serviceMetaRows = `
-        <tr class="receipt-gap-row"><td colspan="4"></td></tr>
-        <tr class="receipt-service-row">
-          <td>Service</td>
-          <td class="num">${escapeHtml(tableColHeader)}</td>
-          <td class="qty-col">Mode</td>
-          <td class="num"></td>
-        </tr>
-        <tr class="receipt-service-row">
-          <td>${escapeHtml(bill.serviceType || "Dine-in")}</td>
-          <td class="num">${escapeHtml(tableColValue)}</td>
-          <td class="qty-col">${escapeHtml(bill.mode)}</td>
-          <td class="num"></td>
-        </tr>
-      `;
-
       const totalsRows = [
         `<div class="receipt-total-row"><span class="receipt-total-label">Subtotal</span><span class="receipt-total-val">₹${Number(bill.subtotal).toFixed(2)}</span></div>`
       ];
@@ -2853,28 +3184,37 @@
 
       const qrBlockHtml = bill.mode === "UPI"
         ? `
-          <div class="receipt-divider"></div>
-          <div class="receipt-center">
-            <div style="font-weight:700; margin-bottom:4px;">Scan to Pay via UPI</div>
-            <div class="receipt-qr-mount" data-qr-payload="${escapeAttr(upiUri)}" data-custom-qr="${escapeAttr(activeUpi.customQrDataUrl || "")}" style="display:flex; justify-content:center; margin:4px 0;"></div>
-            <div style="font-size:11px;">UPI ID: ${escapeHtml(upiVpa)}</div>
+          <div class="receipt-center" style="margin-top:10px;">
+            <div style="font-weight:700; margin-bottom:6px; text-transform:uppercase;">UPI Payment QR</div>
+            <div style="display:flex; justify-content:center; margin:6px 0;">
+              <div class="receipt-qr-frame">
+                <div class="receipt-qr-mount" data-qr-payload="${escapeAttr(upiUri)}" data-custom-qr="${escapeAttr(activeUpi.customQrDataUrl || "")}"></div>
+              </div>
+            </div>
+            <div style="font-size:11px; font-weight:700; margin-top:6px;">UPI ID: ${escapeHtml(upiVpa)}</div>
           </div>
         `
         : "";
 
+      const guestLine = formatGuestLineValue(bill);
+      const billerLine = bill.billerName || currentBillerName;
+
       return `
         <div class="receipt-sheet">
           <div class="receipt-center">
-            <div style="font-size:15px; font-weight:700;">CGS - COFFEE, GRILL &amp; SHOTS</div>
+            <div class="receipt-header-brand">CGS - COFFEE, GRILL &amp; SHOTS</div>
             <div>1, Shree Vinayak Solitaire, AB Road</div>
             <div>Opp Maa Vihar Colony, Scheme No 59, Indore</div>
-            <div>Contact: ${escapeHtml(bill.contactPhone || CAFE_CONTACT_PHONE)}</div>
+            <div>Contact: ${escapeHtml(CAFE_CONTACT_PHONE() || bill.contactPhone)}</div>
             <div>${escapeHtml(bill.dateTimeLabel || `${bill.date} ${bill.time}`)}</div>
           </div>
           <div class="receipt-divider"></div>
-          <div><strong>Bill #:</strong> ${escapeHtml(bill.id)}</div>
-          ${bill.customerName ? `<div><strong>Guest:</strong> ${escapeHtml(bill.customerName)}</div>` : ""}
-          ${bill.customerPhone ? `<div><strong>Mobile:</strong> ${escapeHtml(bill.customerPhone)}</div>` : ""}
+          <div class="receipt-meta-block">
+            <div class="receipt-meta-row"><strong>Bill #:</strong> ${escapeHtml(bill.id)}</div>
+            <div class="receipt-meta-row"><strong>Guest:</strong> ${escapeHtml(guestLine)}</div>
+            <div class="receipt-meta-row"><strong>Biller:</strong> ${escapeHtml(billerLine)}</div>
+          </div>
+          <div class="receipt-guest-break"></div>
           <table class="receipt-table">
             <thead>
               <tr>
@@ -2886,7 +3226,6 @@
             </thead>
             <tbody>
               ${rowsHtml}
-              ${serviceMetaRows}
             </tbody>
           </table>
           <div class="receipt-divider"></div>
@@ -2895,7 +3234,12 @@
           </div>
           ${qrBlockHtml}
           <div class="receipt-divider"></div>
-          <div class="receipt-center">Thank you for visiting CGS!</div>
+          <div class="receipt-center">
+            <div class="receipt-philosophy">
+              <strong>Our philosophy &amp; space: <a href="${escapeAttr(CAFE_MENU_URL)}" target="_blank" rel="noopener"><em>${escapeAttr(CAFE_MENU_URL)}</em></a>
+            </div></strong>
+            <div style="margin-top:6px;">Thank you for visiting CGS!</div>
+          </div>
         </div>
       `;
     }
@@ -2903,67 +3247,20 @@
     function hydrateReceiptQrCodes(rootEl) {
       if (!rootEl) return;
       rootEl.querySelectorAll(".receipt-qr-mount").forEach(el => {
-        renderQrIntoElement(el, el.dataset.qrPayload, el.dataset.customQr, 112);
+        renderQrIntoElement(el, el.dataset.qrPayload, el.dataset.customQr, 148);
       });
     }
 
-    async function uploadReceiptHtmlToStorage(bill) {
-      const client = getDbClient();
-      if (!client?.storage) return "";
-      try {
-        const receiptHtmlDoc = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Receipt ${escapeHtml(bill.id)}</title>
-  <style>
-    body { font-family: "Courier New", Courier, monospace; background: #f6f1ea; padding: 20px; display: flex; justify-content: center; }
-    .receipt-sheet { background: #fff; border: 1px dashed #9d8c7a; border-radius: 10px; padding: 16px; width: 100%; max-width: 360px; font-size: 12px; color: #1f1712; }
-    .receipt-center { text-align: center; }
-    .receipt-divider { border-top: 1px dashed #b8a999; margin: 8px 0; }
-    .receipt-table { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 11px; }
-    .receipt-table th, .receipt-table td { padding: 3px 4px; text-align: left; }
-    .receipt-table th.num, .receipt-table td.num, .receipt-table th.qty-col, .receipt-table td.qty-col { text-align: right; }
-    .receipt-service-row td { font-weight: 700; padding-top: 2px; }
-    .receipt-gap-row td { height: 10px; padding: 0; border: none; }
-    .receipt-totals-block { margin-top: 8px; font-size: 12px; }
-    .receipt-total-row { display: flex; justify-content: space-between; gap: 12px; margin-top: 5px; }
-    .receipt-total-label { font-weight: 700; }
-    .receipt-total-val { white-space: nowrap; }
-    .receipt-grand { font-size: 14px; font-weight: 700; padding-top: 4px; }
-  </style>
-</head>
-<body>
-  ${buildBillReceiptHtml(bill)}
-</body>
-</html>`;
-
-        const filePath = `${bill.date || getLocalDateKey()}/${bill.id}.html`;
-        const blob = new Blob([receiptHtmlDoc], { type: "text/html;charset=utf-8" });
-        const { error: uploadErr } = await client.storage
-          .from(RECEIPTS_BUCKET)
-          .upload(filePath, blob, { contentType: "text/html;charset=utf-8", upsert: true });
-
-        if (uploadErr) {
-          console.warn("Receipt storage upload failed:", uploadErr.message);
-          return "";
-        }
-
-        const { data: pubData } = client.storage.from(RECEIPTS_BUCKET).getPublicUrl(filePath);
-        return pubData?.publicUrl || "";
-      } catch (err) {
-        console.warn("uploadReceiptHtmlToStorage error:", err);
-        return "";
-      }
-    }
-
     function openCloseConfirmationDialog() {
+      if (!hasPerm("pos_transactions")) return;
       const table = getActiveTable();
       if (!table.cart.length) return;
 
       const subtotal = table.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
       if (subtotal <= 0) return;
+
+      const nameErrEl = document.getElementById("customerNameError");
+      if (nameErrEl) nameErrEl.textContent = "";
 
       const calc = computeBillBreakdown(subtotal);
       const now = new Date();
@@ -2971,16 +3268,20 @@
       const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       const activeUpi = getActiveUpiAccount(state.settings);
       const billNumber = `BILL-${Date.now().toString().slice(-6)}`;
+      const guestFull = formatFullNameDisplay(table.customerFirstName, table.customerLastName, table.customerName);
 
       const draftBill = {
         id: billNumber,
         contactPhone: CAFE_CONTACT_PHONE,
+        billerName: currentBillerName,
         tableId: table.id,
         tableName: formatTableNumber(table.name),
         startedAt: table.startedAt || now.toISOString(),
         serviceType: table.serviceType || "Dine-in",
         tokenNumber: table.tokenNumber || "",
-        customerName: normalizeCustomerName(table.customerName || ""),
+        customerFirstName: table.customerFirstName.trim(),
+        customerLastName: table.customerLastName.trim(),
+        customerName: guestFull,
         customerPhone: sanitizeTenDigitPhone(table.customerPhone || ""),
         date: dateStr,
         time: timeStr,
@@ -3010,6 +3311,8 @@
       };
 
       state.pendingClosureBill = draftBill;
+      const closeErrEl = document.getElementById("closeBillValidationError");
+      if (closeErrEl) closeErrEl.textContent = "";
       const previewEl = document.getElementById("confirmReceiptPreview");
       previewEl.innerHTML = buildBillReceiptHtml(draftBill);
       hydrateReceiptQrCodes(previewEl);
@@ -3019,13 +3322,22 @@
     }
 
     async function finalizeBillAndPrint() {
+      if (!hasPerm("pos_transactions")) return;
       const bill = state.pendingClosureBill;
       if (!bill) return;
 
       const table = getActiveTable();
       enforceMidnightRolloverForSales();
 
-      const receiptUrl = await uploadReceiptHtmlToStorage(bill);
+      let pngBlob = null;
+      try {
+        const canvas = await renderReceiptImageCanvas(bill);
+        if (canvas) {
+          pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1.0));
+        }
+      } catch (_) {}
+
+      const receiptUrl = await uploadReceiptAssetToStorage(bill, pngBlob);
       if (receiptUrl) {
         bill.receiptUrl = receiptUrl;
       }
@@ -3040,6 +3352,8 @@
             table_name: formatTableDisplay(bill.tableName),
             service_type: bill.serviceType || "Dine-in",
             token_number: bill.tokenNumber || null,
+            customer_first_name: bill.customerFirstName || null,
+            customer_last_name: bill.customerLastName || null,
             customer_name: bill.customerName || null,
             customer_phone: bill.customerPhone || null,
             bill_date: bill.date,
@@ -3049,6 +3363,7 @@
             consumption_json: {
               tableId: bill.tableId || table.id,
               startedAt: bill.startedAt || table.startedAt || null,
+              billerName: bill.billerName || currentBillerName,
               consumedItems: bill.lineItems || [],
               receiptUrl: bill.receiptUrl || ""
             },
@@ -3070,6 +3385,7 @@
           await logPosActivity("BILL_SETTLED", {
             billNumber: bill.id,
             tableName: formatTableDisplay(bill.tableName),
+            billerName: bill.billerName || currentBillerName,
             serviceType: bill.serviceType || "Dine-in",
             tokenNumber: bill.tokenNumber || null,
             paymentMode: bill.mode,
@@ -3091,7 +3407,7 @@
       const waTarget = table.waPhoneManual
         ? sanitizeTenDigitPhone(table.waPhone)
         : sanitizeTenDigitPhone(table.customerPhone || table.waPhone);
-      if (/^[6-9]\d{9}$/.test(waTarget)) {
+      if (/^[6-9]\d{9}$/.test(waTarget) && hasPerm("pos_transactions")) {
         const calcForWa = {
           subtotal: bill.subtotal,
           scEnabled: bill.scEnabled,
@@ -3104,13 +3420,17 @@
           sgstAmount: bill.sgstAmount,
           grandTotal: bill.grandTotal
         };
-        const msg = buildWhatsAppMessage(table, calcForWa, bill.id, bill.receiptUrl);
+        const msg = buildWhatsAppMessage(table, calcForWa, bill.id, bill.receiptUrl, bill);
         window.open(`https://wa.me/91${waTarget}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
       }
 
       table.cart = [];
       table.kots = [];
+      table.lastReceiptUrl = "";
+      table.activeBillNumber = "";
       table.startedAt = new Date().toISOString();
+      table.customerFirstName = "";
+      table.customerLastName = "";
       table.customerName = "";
       table.customerPhone = "";
       table.waPhone = "";
@@ -3144,9 +3464,11 @@
       document.getElementById("cgstRate").value = s.cgstRate ?? 2.5;
       document.getElementById("sgstEnabled").checked = Boolean(s.sgstEnabled);
       document.getElementById("sgstRate").value = s.sgstRate ?? 2.5;
+      document.getElementById("waTextInvoiceEnabled").checked = Boolean(s.waTextInvoiceEnabled);
     }
 
     function openSettingsDialog() {
+      if (!hasPerm("edit_billing_rules")) return;
       syncSettingsInputsFromState();
       const upiNorm = normalizeUpiSettings(state.settings);
       state.draftUpiAccounts = upiNorm.upiAccounts.map(a => ({ ...a }));
@@ -3162,6 +3484,7 @@
     }
 
     function saveSettingsFromDialog() {
+      if (!hasPerm("edit_billing_rules")) return;
       const errEl = document.getElementById("upiManagerError");
       if (!Array.isArray(state.draftUpiAccounts) || state.draftUpiAccounts.length === 0) {
         if (errEl) errEl.textContent = "Keep at least one UPI account.";
@@ -3181,6 +3504,7 @@
         cgstRate: Math.max(0, Number(document.getElementById("cgstRate").value || 0)),
         sgstEnabled: document.getElementById("sgstEnabled").checked,
         sgstRate: Math.max(0, Number(document.getElementById("sgstRate").value || 0)),
+        waTextInvoiceEnabled: document.getElementById("waTextInvoiceEnabled").checked,
         upiAccounts: state.draftUpiAccounts.map(a => ({ ...a })),
         activeUpiId: activeAcc.id,
         upiVpa: activeAcc.vpa
@@ -3195,6 +3519,7 @@
     }
 
     async function fetchHistoryRange(fromDate, toDate) {
+      if (!hasPerm("view_analytics")) return;
       const client = getDbClient();
       state.historyLoading = true;
       state.historyFromDate = fromDate;
@@ -3244,6 +3569,7 @@
     }
 
     function openSalesDialog() {
+      if (!hasPerm("view_analytics")) return;
       const todayKey = getLocalDateKey();
       document.getElementById("historyFromDate").value = state.historyFromDate || todayKey;
       document.getElementById("historyToDate").value = state.historyToDate || todayKey;
@@ -3268,25 +3594,28 @@
       const maxVal = Math.max(...topRows.map(r => Number(r[valueKey] || 0)), 1);
       const barH = 22;
       const gap = 8;
-      const height = topRows.length * (barH + gap) + 16;
+      const labelX = 8;
+      const barStartX = 130;
+      const maxBarWidth = 240;
+      const height = topRows.length * (barH + gap) + 14;
 
       const barsSvg = topRows.map((r, idx) => {
         const val = Number(r[valueKey] || 0);
         const y = idx * (barH + gap) + 8;
-        const pct = Math.max(2, (val / maxVal) * 260);
-        const label = String(r[labelKey] || "").slice(0, 22);
+        const barW = Math.max(4, (val / maxVal) * maxBarWidth);
+        const label = String(r[labelKey] || "").slice(0, 18);
         return `
-          <text x="4" y="${y + 15}" font-size="11" fill="#241914" font-family="system-ui, sans-serif">${escapeXml(label)}</text>
-          <rect x="165" y="${y + 2}" width="${pct.toFixed(1)}" height="${barH - 4}" rx="4" fill="${barColor}" />
-          <text x="${(172 + pct).toFixed(1)}" y="${y + 15}" font-size="11" font-weight="700" fill="#241914" font-family="system-ui, sans-serif">${val}</text>
+          <text x="${labelX}" y="${y + 15}" font-size="11.5" fill="#241914" font-family="system-ui, sans-serif">${escapeXml(label)}</text>
+          <rect x="${barStartX}" y="${y + 2}" width="${barW.toFixed(1)}" height="${barH - 4}" rx="4" fill="${barColor}" />
+          <text x="${(barStartX + barW + 8).toFixed(1)}" y="${y + 15}" font-size="11.5" font-weight="700" fill="#241914" font-family="system-ui, sans-serif">${val}</text>
         `;
       }).join("");
 
       return `
         <div class="chart-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
             <strong>${escapeHtml(title)}</strong>
-            <span class="muted" style="font-size:11px;">Top ${topRows.length}</span>
+            <span class="muted" style="font-size:11px; white-space:nowrap;">Top ${topRows.length}</span>
           </div>
           <svg class="chart-svg" viewBox="0 0 460 ${height}" xmlns="http://www.w3.org/2000/svg">
             ${barsSvg}
@@ -3338,52 +3667,56 @@
 
         const tableHtml = rows.length
           ? `
-            <table class="bills-table">
-              <thead>
-                <tr>
-                  <th>Bill ID</th>
-                  <th>Date &amp; Time</th>
-                  <th>Service</th>
-                  <th>Table / Token</th>
-                  <th>Customer</th>
-                  <th>Items</th>
-                  <th class="sortable" id="sortSubtotalTh">Subtotal${sortArrow}</th>
-                  <th>SC</th>
-                  <th>CGST</th>
-                  <th>SGST</th>
-                  <th>Grand Total</th>
-                  <th>Mode</th>
-                  <th>Receipt</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rows.map(b => {
-                  const tblTok = b.serviceType === "Take away"
-                    ? `Token ${b.tokenNumber || "-"}`
-                    : formatTableDisplay(b.tableName);
-                  return `
-                    <tr>
-                      <td>${escapeHtml(b.id)}</td>
-                      <td>${escapeHtml(b.dateTimeLabel || `${b.date} ${b.time}`)}</td>
-                      <td>${escapeHtml(b.serviceType || "Dine-in")}</td>
-                      <td>${escapeHtml(tblTok)}</td>
-                      <td>${escapeHtml(b.customerName || "-")}${b.customerPhone ? ` (${escapeHtml(b.customerPhone)})` : ""}</td>
-                      <td>${escapeHtml(b.itemsSummary)}</td>
-                      <td>₹${Number(b.subtotal).toFixed(2)}</td>
-                      <td>₹${Number(b.serviceCharge || 0).toFixed(2)}</td>
-                      <td>₹${Number(b.cgstAmount || 0).toFixed(2)}</td>
-                      <td>₹${Number(b.sgstAmount || 0).toFixed(2)}</td>
-                      <td><strong>₹${Number(b.grandTotal).toFixed(2)}</strong></td>
-                      <td>${escapeHtml(b.mode)}</td>
-                      <td>
-                        <button type="button" class="btn btn-sm" data-reprint-bill="${escapeAttr(b.id)}">Print</button>
-                        ${b.receiptUrl ? `<a class="btn btn-sm" href="${escapeAttr(b.receiptUrl)}" target="_blank" rel="noopener">Link</a>` : ""}
-                      </td>
-                    </tr>
-                  `;
-                }).join("")}
-              </tbody>
-            </table>
+            <div class="bills-table-wrap">
+              <table class="bills-table">
+                <thead>
+                  <tr>
+                    <th>Bill ID</th>
+                    <th>Date &amp; Time</th>
+                    <th>Service</th>
+                    <th>Table / Token</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th class="num sortable" id="sortSubtotalTh">Subtotal${sortArrow}</th>
+                    <th class="num">SC</th>
+                    <th class="num">CGST</th>
+                    <th class="num">SGST</th>
+                    <th class="num">Grand Total</th>
+                    <th>Mode</th>
+                    <th>Receipt</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.map(b => {
+                    const tblTok = b.serviceType === "Take away"
+                      ? `Token ${b.tokenNumber || "-"}`
+                      : formatTableDisplay(b.tableName);
+                    return `
+                      <tr>
+                        <td style="white-space:nowrap;">${escapeHtml(b.id)}</td>
+                        <td style="white-space:nowrap;">${escapeHtml(b.dateTimeLabel || `${b.date} ${b.time}`)}</td>
+                        <td style="white-space:nowrap;">${escapeHtml(b.serviceType || "Dine-in")}</td>
+                        <td style="white-space:nowrap;">${escapeHtml(tblTok)}</td>
+                        <td>${escapeHtml(b.customerName || "-")}${b.customerPhone ? ` (${escapeHtml(b.customerPhone)})` : ""}</td>
+                        <td>${escapeHtml(b.itemsSummary)}</td>
+                        <td class="num">₹${Number(b.subtotal).toFixed(2)}</td>
+                        <td class="num">₹${Number(b.serviceCharge || 0).toFixed(2)}</td>
+                        <td class="num">₹${Number(b.cgstAmount || 0).toFixed(2)}</td>
+                        <td class="num">₹${Number(b.sgstAmount || 0).toFixed(2)}</td>
+                        <td class="num"><strong>₹${Number(b.grandTotal).toFixed(2)}</strong></td>
+                        <td style="white-space:nowrap;">${escapeHtml(b.mode)}</td>
+                        <td>
+                          <div class="receipt-action-group">
+                            <button type="button" class="btn btn-sm" data-reprint-bill="${escapeAttr(b.id)}">Print</button>
+                            ${b.receiptUrl ? `<a class="btn btn-sm" href="${escapeAttr(b.receiptUrl)}" target="_blank" rel="noopener">Link</a>` : ""}
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
           `
           : `<p class="muted">No closed bills found in this date range.</p>`;
 
@@ -3392,7 +3725,7 @@
             ${trendChart}
             <div class="chart-card">
               <strong>Range Summary</strong>
-              <p class="muted" style="margin:8px 0 0; line-height:1.6;">
+              <p class="muted" style="margin:10px 0 0; line-height:1.75; font-size:13px;">
                 Bills Settled: <strong>${bills.length}</strong><br/>
                 Gross Revenue: <strong>₹${totalRev.toFixed(2)}</strong><br/>
                 Average Bill Value: <strong>₹${bills.length ? (totalRev / bills.length).toFixed(2) : "0.00"}</strong>
@@ -3412,6 +3745,7 @@
 
         container.querySelectorAll("[data-reprint-bill]").forEach(btn => {
           btn.addEventListener("click", () => {
+            if (!hasPerm("pos_transactions")) return;
             const targetBill = bills.find(b => b.id === btn.dataset.reprintBill);
             if (targetBill) {
               printHtmlContent(buildBillReceiptHtml(targetBill));
@@ -3421,169 +3755,11 @@
         return;
       }
 
-      if (state.historyTab === "products") {
-        const prodMap = new Map();
-        for (const b of bills) {
-          const items = Array.isArray(b.lineItems) ? b.lineItems : [];
-          for (const it of items) {
-            const name = String(it.name || "").trim();
-            if (!name) continue;
-            const qty = Number(it.qty || 1);
-            const amt = qty * Number(it.price || 0);
-            const cur = prodMap.get(name) || { name, qty: 0, revenue: 0 };
-            cur.qty += qty;
-            cur.revenue += amt;
-            prodMap.set(name, cur);
-          }
-        }
-        const sortedProds = [...prodMap.values()].sort((a, b) => b.qty - a.qty);
-
-        container.innerHTML = `
-          <div class="analytics-grid">
-            ${renderSvgBarChart("Most Selling Products (by Quantity)", sortedProds, "qty", "name", "#3b2319")}
-            ${renderSvgBarChart("Top Products by Revenue (₹)", sortedProds.map(p => ({ ...p, revRound: Math.round(p.revenue) })), "revRound", "name", "#9c6638")}
-          </div>
-          <table class="bills-table">
-            <thead>
-              <tr><th>Product</th><th>Units Sold</th><th>Revenue</th></tr>
-            </thead>
-            <tbody>
-              ${sortedProds.map(p => `
-                <tr>
-                  <td><strong>${escapeHtml(p.name)}</strong></td>
-                  <td>${p.qty}</td>
-                  <td>₹${p.revenue.toFixed(2)}</td>
-                </tr>
-              `).join("") || `<tr><td colspan="3" class="muted">No product line-item data available.</td></tr>`}
-            </tbody>
-          </table>
-        `;
-        return;
-      }
-
-      if (state.historyTab === "rush") {
-        const hourMap = new Map();
-        for (let h = 0; h < 24; h++) {
-          const label = `${String(h).padStart(2, "0")}:00`;
-          hourMap.set(h, { hour: h, label, kots: 0, bills: 0, revenue: 0 });
-        }
-
-        for (const k of state.historyKots) {
-          const dt = k.created_at ? new Date(k.created_at) : null;
-          if (dt && !Number.isNaN(dt.getTime())) {
-            const entry = hourMap.get(dt.getHours());
-            if (entry) entry.kots += 1;
-          }
-        }
-
-        for (const b of bills) {
-          let hr = null;
-          if (b.createdAt) {
-            const dt = new Date(b.createdAt);
-            if (!Number.isNaN(dt.getTime())) hr = dt.getHours();
-          }
-          if (hr === null && b.time) {
-            const m = String(b.time).match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/i);
-            if (m) {
-              let hNum = Number(m[1]);
-              const mer = (m[3] || "").toUpperCase();
-              if (mer === "PM" && hNum < 12) hNum += 12;
-              if (mer === "AM" && hNum === 12) hNum = 0;
-              hr = hNum;
-            }
-          }
-          if (hr !== null && hourMap.has(hr)) {
-            const entry = hourMap.get(hr);
-            entry.bills += 1;
-            entry.revenue += Number(b.grandTotal || 0);
-          }
-        }
-
-        const activeHours = [...hourMap.values()].filter(h => h.kots > 0 || h.bills > 0);
-        container.innerHTML = `
-          <div class="analytics-grid">
-            ${renderSvgBarChart("Rush Hours by KOTs Sent", activeHours, "kots", "label", "#9c6638")}
-            ${renderSvgBarChart("Rush Hours by Bills Settled", activeHours, "bills", "label", "#3b2319")}
-          </div>
-          <table class="bills-table">
-            <thead>
-              <tr><th>Hour Slot</th><th>KOTs Sent</th><th>Bills Settled</th><th>Revenue</th></tr>
-            </thead>
-            <tbody>
-              ${activeHours.map(h => `
-                <tr>
-                  <td><strong>${escapeHtml(h.label)}</strong></td>
-                  <td>${h.kots}</td>
-                  <td>${h.bills}</td>
-                  <td>₹${h.revenue.toFixed(2)}</td>
-                </tr>
-              `).join("") || `<tr><td colspan="4" class="muted">No rush-hour activity recorded in selected dates.</td></tr>`}
-            </tbody>
-          </table>
-        `;
-        return;
-      }
-
-      if (state.historyTab === "tables") {
-        const tblMap = new Map();
-        for (const b of bills) {
-          const label = b.serviceType === "Take away"
-            ? `Take Away (Token ${b.tokenNumber || "-"})`
-            : formatTableDisplay(b.tableName);
-          const cur = tblMap.get(label) || { label, turnovers: 0, revenue: 0, totalMins: 0, timedCount: 0 };
-          cur.turnovers += 1;
-          cur.revenue += Number(b.grandTotal || 0);
-
-          if (b.startedAt && b.createdAt) {
-            const startMs = new Date(b.startedAt).getTime();
-            const endMs = new Date(b.createdAt).getTime();
-            if (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs) {
-              const mins = (endMs - startMs) / 60000;
-              if (mins > 0 && mins < 720) {
-                cur.totalMins += mins;
-                cur.timedCount += 1;
-              }
-            }
-          }
-          tblMap.set(label, cur);
-        }
-
-        const tblRows = [...tblMap.values()]
-          .map(t => ({
-            ...t,
-            avgTurnaroundMins: t.timedCount > 0 ? Math.round(t.totalMins / t.timedCount) : 0
-          }))
-          .sort((a, b) => b.turnovers - a.turnovers);
-
-        container.innerHTML = `
-          <div class="analytics-grid">
-            ${renderSvgBarChart("Table / Service Turnover Count", tblRows, "turnovers", "label", "#3b2319")}
-            ${renderSvgBarChart("Avg Turnaround Time (Minutes)", tblRows, "avgTurnaroundMins", "label", "#9c6638")}
-          </div>
-          <table class="bills-table">
-            <thead>
-              <tr><th>Table / Service</th><th>Turnover Count</th><th>Avg Turnaround</th><th>Total Revenue</th></tr>
-            </thead>
-            <tbody>
-              ${tblRows.map(t => `
-                <tr>
-                  <td><strong>${escapeHtml(t.label)}</strong></td>
-                  <td>${t.turnovers}</td>
-                  <td>${t.timedCount > 0 ? `${t.avgTurnaroundMins} mins` : "—"}</td>
-                  <td>₹${t.revenue.toFixed(2)}</td>
-                </tr>
-              `).join("") || `<tr><td colspan="4" class="muted">No table turnover data in selected range.</td></tr>`}
-            </tbody>
-          </table>
-        `;
-        return;
-      }
-
       if (state.historyTab === "customers") {
         const custMap = new Map();
         for (const b of bills) {
           const phone = sanitizeTenDigitPhone(b.customerPhone || "");
-          const name = normalizeCustomerName(b.customerName || "");
+          const name = formatFullNameDisplay(b.customerFirstName, b.customerLastName, b.customerName);
           if (!phone && !name) continue;
           const key = phone || name;
           const cur = custMap.get(key) || {
@@ -3611,34 +3787,37 @@
             ${renderSvgBarChart("Top Customers by Visit Count", allCust, "visits", "name", "#3b2319")}
             <div class="chart-card">
               <strong>Customer Retention Snapshot</strong>
-              <p class="muted" style="margin:8px 0 0; line-height:1.6;">
+              <p class="muted" style="margin:10px 0 0; line-height:1.75; font-size:13px;">
                 Identified Guests: <strong>${allCust.length}</strong><br/>
                 Returning Guests (2+ visits): <strong>${returningCust.length}</strong><br/>
                 Repeat Visit Revenue: <strong>₹${returningCust.reduce((s, c) => s + c.totalSpend, 0).toFixed(2)}</strong>
               </p>
             </div>
           </div>
-          <table class="bills-table">
-            <thead>
-              <tr><th>Customer Name</th><th>Mobile</th><th>Visits</th><th>Total Spend</th><th>Last Visit</th></tr>
-            </thead>
-            <tbody>
-              ${allCust.map(c => `
-                <tr>
-                  <td><strong>${escapeHtml(c.name)}</strong> ${c.visits > 1 ? `<span class="kot-tag">Returning</span>` : ""}</td>
-                  <td>${escapeHtml(c.phone)}</td>
-                  <td>${c.visits}</td>
-                  <td>₹${c.totalSpend.toFixed(2)}</td>
-                  <td>${escapeHtml(c.lastVisit)}</td>
-                </tr>
-              `).join("") || `<tr><td colspan="5" class="muted">No customer name/mobile recorded in this date range.</td></tr>`}
-            </tbody>
-          </table>
+          <div class="bills-table-wrap">
+            <table class="bills-table" style="min-width:600px;">
+              <thead>
+                <tr><th>Customer Name</th><th>Mobile</th><th class="num">Visits</th><th class="num">Total Spend</th><th>Last Visit</th></tr>
+              </thead>
+              <tbody>
+                ${allCust.map(c => `
+                  <tr>
+                    <td><strong>${escapeHtml(c.name)}</strong> ${c.visits > 1 ? `<span class="kot-tag">Returning</span>` : ""}</td>
+                    <td>${escapeHtml(c.phone)}</td>
+                    <td class="num">${c.visits}</td>
+                    <td class="num">₹${c.totalSpend.toFixed(2)}</td>
+                    <td>${escapeHtml(c.lastVisit)}</td>
+                  </tr>
+                `).join("") || `<tr><td colspan="5" class="muted">No customer name/mobile recorded in this date range.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
         `;
       }
     }
 
     function exportSalesCsv() {
+      if (!hasPerm("view_analytics")) return;
       const rowsToExport = getActiveHistoryBills();
       if (!rowsToExport.length) {
         alert("No settled bills in the selected range to export.");
@@ -3646,8 +3825,8 @@
       }
 
       const headers = [
-        "Bill ID", "Date", "Time", "Service Type", "Table", "Token",
-        "Customer Name", "Customer Phone", "Items", "Subtotal",
+        "Bill ID", "Date", "Time", "Biller", "Service Type", "Table", "Token",
+        "First Name", "Last Name", "Customer Name", "Customer Phone", "Items", "Subtotal",
         "Service Charge", "CGST %", "CGST Amount", "SGST %", "SGST Amount",
         "Total GST", "Grand Total", "Payment Mode", "UPI ID", "Receipt URL"
       ];
@@ -3655,9 +3834,9 @@
 
       for (const r of rowsToExport) {
         const vals = [
-          r.id, r.date, r.time, r.serviceType || "Dine-in",
+          r.id, r.date, r.time, r.billerName || currentBillerName, r.serviceType || "Dine-in",
           formatTableDisplay(r.tableName), r.tokenNumber || "",
-          r.customerName || "", r.customerPhone || "",
+          r.customerFirstName || "", r.customerLastName || "", r.customerName || "", r.customerPhone || "",
           r.itemsSummary,
           Number(r.subtotal).toFixed(2),
           Number(r.serviceCharge || 0).toFixed(2),
@@ -3697,17 +3876,31 @@
       return escapeHtml(str).replace(/'/g, "&apos;");
     }
 
+    function handleGuestNameFieldChange() {
+      const firstEl = document.getElementById("customerFirstNameInput");
+      const lastEl = document.getElementById("customerLastNameInput");
+      const errEl = document.getElementById("customerNameError");
+      const firstVal = sanitizeNameInput(firstEl.value);
+      const lastVal = sanitizeNameInput(lastEl.value);
+      firstEl.value = firstVal;
+      lastEl.value = lastVal;
+
+      const table = getActiveTable();
+      table.customerFirstName = firstVal;
+      table.customerLastName = lastVal;
+      table.customerName = formatFullNameDisplay(firstVal, lastVal, "");
+      if (errEl) {
+        errEl.textContent = "";
+      }
+      saveTablesState();
+    }
+
     function bindEvents() {
       document.getElementById("searchInput").addEventListener("input", renderCatalog);
       document.getElementById("categoryFilter").addEventListener("change", renderCatalog);
 
-      document.getElementById("customerNameInput").addEventListener("input", (e) => {
-        const normalized = normalizeCustomerName(e.target.value);
-        e.target.value = normalized;
-        const table = getActiveTable();
-        table.customerName = normalized;
-        saveTablesState();
-      });
+      document.getElementById("customerFirstNameInput").addEventListener("input", handleGuestNameFieldChange);
+      document.getElementById("customerLastNameInput").addEventListener("input", handleGuestNameFieldChange);
 
       document.getElementById("customerPhoneInput").addEventListener("input", (e) => {
         const cleaned = sanitizeTenDigitPhone(e.target.value);
@@ -3743,6 +3936,7 @@
       document.getElementById("btnReprintKot").addEventListener("click", reprintLastKotForActiveTable);
 
       document.getElementById("btnAddTable").addEventListener("click", () => {
+        if (!hasPerm("pos_transactions")) return;
         const nextNum = state.tables.length + 1;
         const newTable = {
           id: `T${Date.now().toString().slice(-4)}`,
@@ -3751,6 +3945,8 @@
           cart: [],
           kots: [],
           paymentMode: "UPI",
+          customerFirstName: "",
+          customerLastName: "",
           customerName: "",
           customerPhone: "",
           waPhone: "",
@@ -3766,6 +3962,7 @@
       });
 
       document.getElementById("btnRemoveTable").addEventListener("click", () => {
+        if (!hasPerm("pos_transactions")) return;
         if (state.tables.length <= 1) return;
         const active = getActiveTable();
         if (active.cart.length > 0 && !confirm(`${formatTableDisplay(active.name)} has active items. Remove anyway?`)) {
@@ -3919,41 +4116,59 @@
     async function applyStaffAccessControls() {
       const badge = document.getElementById("staffRoleBadge");
       const btnSettings = document.getElementById("btnOpenSettings");
+      const btnSales = document.getElementById("btnOpenSales");
+      const btnExport = document.getElementById("btnExportCsv");
       const linkAnalytics = document.getElementById("linkAdminAnalytics");
       const linkUsers = document.getElementById("linkManageUsers");
-      const defaultSuperuserLabel = "BIRTHARE ANURAG (SUPERUSER)";
 
-      if (badge) badge.textContent = defaultSuperuserLabel;
-      if (btnSettings) btnSettings.style.display = "inline-flex";
-      if (linkAnalytics) linkAnalytics.style.display = "inline-flex";
-      if (linkUsers) linkUsers.style.display = "inline-flex";
+      const setVis = (el, allowed) => {
+        if (!el) return;
+        el.style.display = allowed ? "inline-flex" : "none";
+      };
+
+      setVis(btnSettings, false);
+      setVis(btnSales, false);
+      setVis(btnExport, false);
+      setVis(linkAnalytics, false);
+      setVis(linkUsers, false);
 
       try {
-        if (typeof window.loadCurrentStaffProfile === "function") {
-          const profile = await window.loadCurrentStaffProfile();
-          if (profile) {
-            const roleText = String(profile.role || "superuser").toUpperCase();
-            if (badge) {
-              badge.textContent = roleText === "SUPERUSER"
-                ? defaultSuperuserLabel
-                : (profile.full_name ? `${String(profile.full_name).toUpperCase()} (${roleText})` : defaultSuperuserLabel);
-            }
-            const canEditTax = typeof window.hasPermission === "function"
-              ? window.hasPermission("edit_taxes_charges", profile)
-              : true;
-            const canViewReports = typeof window.hasPermission === "function"
-              ? window.hasPermission("view_reports", profile)
-              : true;
-            const canManageUsers = typeof window.hasPermission === "function"
-              ? window.hasPermission("manage_users", profile)
-              : true;
+        const profile = typeof window.loadCurrentStaffProfile === "function"
+          ? await window.loadCurrentStaffProfile()
+          : null;
 
-            if (btnSettings) btnSettings.style.display = (canEditTax || roleText === "SUPERUSER") ? "inline-flex" : "none";
-            if (linkAnalytics) linkAnalytics.style.display = (canViewReports || roleText === "SUPERUSER") ? "inline-flex" : "none";
-            if (linkUsers) linkUsers.style.display = (canManageUsers || roleText === "SUPERUSER") ? "inline-flex" : "none";
-          }
+        if (!profile || profile.is_active === false) {
+          if (badge) badge.textContent = "STAFF • INACTIVE";
+          currentBillerName = "";
+          return;
         }
-      } catch (_) {}
+
+        const roleText = String(profile.role || "staff").toUpperCase();
+        const resolvedName = formatFullNameDisplay(
+          profile.first_name || "",
+          profile.last_name || "",
+          profile.full_name || ""
+        );
+        currentBillerName = resolvedName || profile.email || roleText;
+
+        if (badge) {
+          badge.textContent = resolvedName
+            ? `${resolvedName.toUpperCase()} (${roleText})`
+            : roleText;
+        }
+
+        const canEditTax = hasPerm("edit_billing_rules");
+        const canViewReports = hasPerm("view_analytics");
+        const canManageUsers = hasPerm("manage_users");
+
+        setVis(btnSettings, canEditTax);
+        setVis(btnSales, canViewReports);
+        setVis(btnExport, canViewReports);
+        setVis(linkAnalytics, canViewReports);
+        setVis(linkUsers, canManageUsers);
+      } catch (_) {
+        if (badge) badge.textContent = "ROLE • VERIFY FAILED";
+      }
     }
 
     (async function initPos() {

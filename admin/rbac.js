@@ -1,74 +1,109 @@
-// Shared RBAC & Permission Loader for CGS Admin & POS
-window.CGS_PERMISSIONS = [
-  { key: "pos_access", label: "Access POS Screen", group: "Core POS" },
-  { key: "take_order", label: "Add / Modify Table Items", group: "Core POS" },
-  { key: "send_kot", label: "Send & Reprint KOT", group: "Core POS" },
-  { key: "settle_bill", label: "Settle & Close Bills", group: "Core POS" },
-  { key: "reprint_receipt", label: "Reprint Receipts & Send WA", group: "Core POS" },
-  { key: "waive_off", label: "Waive-Off Bill / Items", group: "Sensitive Actions" },
-  { key: "refund", label: "Issue Refund", group: "Sensitive Actions" },
-  { key: "replace", label: "Replace Settled Items", group: "Sensitive Actions" },
-  { key: "edit_billing_rules", label: "Edit Taxes, Service Charge & UPI", group: "Admin & Controls" },
-  { key: "view_analytics", label: "View Sales Analytics & Reports", group: "Admin & Controls" },
-  { key: "manage_users", label: "Manage Staff Users & Roles", group: "Admin & Controls" }
-];
+(function () {
+  const CGS_PERMISSIONS = [
+    { key: "pos_access", label: "Access POS Screen", group: "Core POS" },
+    { key: "pos_transactions", label: "Core POS Transactions (Orders, KOT, Billing & Receipts)", group: "Core POS" },
+    { key: "waive_off", label: "Waive-Off Bill / Items", group: "Sensitive Actions" },
+    { key: "refund", label: "Issue Refund", group: "Sensitive Actions" },
+    { key: "replace", label: "Replace Settled Items", group: "Sensitive Actions" },
+    { key: "edit_billing_rules", label: "Edit Taxes, Service Charge & UPI", group: "Admin & Controls" },
+    { key: "view_analytics", label: "View Sales Analytics & Reports", group: "Admin & Controls" },
+    { key: "manage_users", label: "Manage Staff Users & Roles", group: "Admin & Controls" }
+  ];
 
-window.CGS_ROLE_PRESETS = {
-  cashier: {
-    pos_access: true, take_order: true, send_kot: true, settle_bill: true, reprint_receipt: true,
-    waive_off: false, refund: false, replace: false,
-    edit_billing_rules: false, view_analytics: false, manage_users: false
-  },
-  captain: {
-    pos_access: true, take_order: true, send_kot: true, settle_bill: true, reprint_receipt: true,
-    waive_off: false, refund: false, replace: true,
-    edit_billing_rules: false, view_analytics: false, manage_users: false
-  },
-  manager: {
-    pos_access: true, take_order: true, send_kot: true, settle_bill: true, reprint_receipt: true,
-    waive_off: true, refund: true, replace: true,
-    edit_billing_rules: true, view_analytics: true, manage_users: false
-  },
-  superuser: {
-    pos_access: true, take_order: true, send_kot: true, settle_bill: true, reprint_receipt: true,
-    waive_off: true, refund: true, replace: true,
-    edit_billing_rules: true, view_analytics: true, manage_users: true
+  const ALL_PERM_KEYS = CGS_PERMISSIONS.map((p) => p.key);
+
+  const CGS_ROLE_PRESETS = {
+    cashier: [
+      "pos_access",
+      "pos_transactions"
+    ],
+    manager: [
+      "pos_access",
+      "pos_transactions",
+      "waive_off",
+      "refund",
+      "replace",
+      "edit_billing_rules",
+      "view_analytics"
+    ],
+    superuser: [...ALL_PERM_KEYS]
+  };
+
+  const PERMISSION_ALIASES = {
+    issue_refund: "refund",
+    replace_settled_items: "replace",
+    edit_taxes_charges: "edit_billing_rules",
+    view_reports: "view_analytics"
+  };
+
+  function canonicalPermKey(key) {
+    return PERMISSION_ALIASES[key] || key;
   }
-};
 
-window.loadCurrentStaffProfile = async function () {
-  const client = window.supabaseClient || (typeof supabaseClient !== "undefined" ? supabaseClient : null);
-  if (!client?.auth) return null;
+  function normalizePermissionList(rawPerms) {
+    if (Array.isArray(rawPerms)) {
+      return [...new Set(rawPerms.map(canonicalPermKey))];
+    }
+    if (rawPerms && typeof rawPerms === "object") {
+      return Object.entries(rawPerms)
+        .filter(([, enabled]) => Boolean(enabled))
+        .map(([k]) => canonicalPermKey(k));
+    }
+    return [];
+  }
 
-  const { data: { user } } = await client.auth.getUser();
-  if (!user) return null;
+  let cachedStaffProfile = null;
 
-  const { data: profile, error } = await client
-    .from("staff_profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  function getClient() {
+    return window.supabaseClient || (typeof supabaseClient !== "undefined" ? supabaseClient : null);
+  }
 
-  if (error || !profile) {
-    // Fallback if staff_profiles table isn't migrated yet
-    window.currentStaffProfile = {
-      id: user.id,
-      email: user.email,
-      full_name: user.user_metadata?.full_name || user.email,
-      role: "superuser",
-      is_active: true,
-      permissions: { ...window.CGS_ROLE_PRESETS.superuser }
+  async function loadCurrentStaffProfile(forceRefresh = false) {
+    if (cachedStaffProfile && !forceRefresh) {
+      return cachedStaffProfile;
+    }
+
+    const client = getClient();
+    if (!client?.auth || !client?.from) return null;
+
+    const { data: authData, error: authErr } = await client.auth.getUser();
+    if (authErr || !authData?.user) {
+      cachedStaffProfile = null;
+      return null;
+    }
+
+    const { data: profile, error: profErr } = await client
+      .from("staff_profiles")
+      .select("*")
+      .eq("id", authData.user.id)
+      .maybeSingle();
+
+    if (profErr || !profile) {
+      cachedStaffProfile = null;
+      return null;
+    }
+
+    cachedStaffProfile = {
+      ...profile,
+      permissions: normalizePermissionList(profile.permissions)
     };
-    return window.currentStaffProfile;
+    window.currentStaffProfile = cachedStaffProfile;
+    return cachedStaffProfile;
   }
 
-  window.currentStaffProfile = profile;
-  return profile;
-};
+  function hasPermission(permKey, profileObj = null) {
+    const profile = profileObj || cachedStaffProfile || window.currentStaffProfile;
+    if (!profile || profile.is_active === false) return false;
+    if (String(profile.role || "").toLowerCase() === "superuser") return true;
 
-window.canStaff = function (permKey) {
-  const p = window.currentStaffProfile;
-  if (!p || p.is_active === false) return false;
-  if (p.role === "superuser") return true;
-  return Boolean(p.permissions && p.permissions[permKey]);
-};
+    const target = canonicalPermKey(permKey);
+    const list = normalizePermissionList(profile.permissions);
+    return list.includes(target);
+  }
+
+  window.CGS_PERMISSIONS = CGS_PERMISSIONS;
+  window.CGS_ROLE_PRESETS = CGS_ROLE_PRESETS;
+  window.loadCurrentStaffProfile = loadCurrentStaffProfile;
+  window.hasPermission = hasPermission;
+  window.canStaff = hasPermission;
+})();
