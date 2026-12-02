@@ -1251,6 +1251,21 @@
     </div>
   </dialog>
 
+  <dialog class="app-dialog" id="occupiedTableDialog" style="max-width: 460px;">
+    <div class="dialog-header">
+      <strong id="occupiedDialogTitle">Table In Use</strong>
+      <button type="button" class="btn btn-sm" id="btnCloseOccupiedDialogTop">✕</button>
+    </div>
+    <div class="dialog-body">
+      <div class="highlight-warning" id="occupiedDialogBillerBanner" style="display:none;"></div>
+      <p id="occupiedDialogMessage" style="margin:0; line-height:1.55; font-size:13.5px; white-space:pre-line;"></p>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn" id="btnRefreshOccupiedTables">Refresh Tables</button>
+      <button type="button" class="btn btn-primary" id="btnDismissOccupiedDialog">OK</button>
+    </div>
+  </dialog>
+
   <div id="printMount"></div>
   <div id="receiptSnapshotStage" aria-hidden="true"></div>
   <script>
@@ -1538,13 +1553,83 @@
         "";
       const billerName = String(rawBiller).trim();
 
-      if (billerName) {
-        return `${tableLabel} is currently in use by ${billerName} on another terminal.\nAsk ${billerName} to generate/close the bill or release ${tableLabel} before taking a new order.`;
-      }
-
-      return `${tableLabel} is currently in use on another terminal.\nAsk the active biller to generate/close the bill or release ${tableLabel} before taking a new order.`;
+      return billerName
+        ? `Ask the active biller to generate/close the bill or release this table before taking a new order.`
+        : `This table is active on another terminal. Generate/close the bill or release it before taking a new order.`;
     }
 
+    function openOccupiedTableDialog(table, customMessage = "") {
+      const tableLabel = formatTableDisplay(table?.name || "Table");
+      const billerName = String(
+        table?.activeBillerName ||
+        table?.billerName ||
+        table?.lockedByName ||
+        table?.lockedBy ||
+        ""
+      ).trim();
+
+      const titleEl = document.getElementById("occupiedDialogTitle");
+      const bannerEl = document.getElementById("occupiedDialogBillerBanner");
+      const msgEl = document.getElementById("occupiedDialogMessage");
+      const dlg = document.getElementById("occupiedTableDialog");
+
+      if (titleEl) titleEl.textContent = `${tableLabel} In Use`;
+      if (bannerEl) {
+        if (billerName) {
+          bannerEl.style.display = "block";
+          bannerEl.textContent = `Active Biller: ${billerName}`;
+        } else {
+          bannerEl.style.display = "none";
+          bannerEl.textContent = "";
+        }
+      }
+      if (msgEl) {
+        msgEl.textContent = customMessage || buildOccupiedTableGuidance(table);
+      }
+
+      if (dlg && !dlg.open) {
+        dlg.showModal();
+      } else if (!dlg) {
+        const prefix = billerName ? `Active Biller: ${billerName}\n` : "";
+        alert(`${prefix}${customMessage || buildOccupiedTableGuidance(table)}`);
+      }
+    }
+
+    function openOccupiedTableDialog(table, customMessage = "") {
+      const tableLabel = formatTableDisplay(table?.name || "Table");
+      const billerName = String(
+        table?.activeBillerName ||
+        table?.billerName ||
+        table?.lockedByName ||
+        table?.lockedBy ||
+        ""
+      ).trim();
+
+      const titleEl = document.getElementById("occupiedDialogTitle");
+      const bannerEl = document.getElementById("occupiedDialogBillerBanner");
+      const msgEl = document.getElementById("occupiedDialogMessage");
+      const dlg = document.getElementById("occupiedTableDialog");
+
+      if (titleEl) titleEl.textContent = `${tableLabel} Currently In Use`;
+      if (bannerEl) {
+        if (billerName) {
+          bannerEl.style.display = "block";
+          bannerEl.textContent = `Active Biller: ${billerName}`;
+        } else {
+          bannerEl.style.display = "none";
+          bannerEl.textContent = "";
+        }
+      }
+      if (msgEl) {
+        msgEl.textContent = customMessage || buildOccupiedTableGuidance(table);
+      }
+
+      if (dlg && !dlg.open) {
+        dlg.showModal();
+      } else if (!dlg) {
+        alert(customMessage || buildOccupiedTableGuidance(table));
+      }
+    }
     async function refreshTableSessionsFromSupabase(preserveActiveSelection = true) {
       const client = getDbClient();
       if (!client?.from) return false;
@@ -2457,7 +2542,7 @@
           const targetOwner = String(targetTable.activeBillerName || "").trim();
           const currentUserLower = String(currentBillerName || "").trim().toLowerCase();
           if (targetOccupied && targetOwner && (!currentUserLower || targetOwner.toLowerCase() !== currentUserLower)) {
-            alert(buildOccupiedTableGuidance(targetTable));
+            openOccupiedTableDialog(targetTable);
             return;
           }
 
@@ -2477,7 +2562,8 @@
             });
 
             if (!claimRes.ok) {
-              alert(claimRes.message || buildOccupiedTableGuidance(targetTable));
+              const latestTable = state.tables.find(t => t.id === targetId) || targetTable;
+              openOccupiedTableDialog(latestTable, claimRes.message || "");
               return;
             }
 
@@ -4135,6 +4221,18 @@
       document.getElementById("btnCloseClosureDialogTop").addEventListener("click", () => {
         const dlg = document.getElementById("confirmCloseDialog");
         if (dlg && dlg.open) dlg.close();
+      });
+
+      const occupiedDlg = document.getElementById("occupiedTableDialog");
+      document.getElementById("btnCloseOccupiedDialogTop")?.addEventListener("click", () => {
+        if (occupiedDlg?.open) occupiedDlg.close();
+      });
+      document.getElementById("btnDismissOccupiedDialog")?.addEventListener("click", () => {
+        if (occupiedDlg?.open) occupiedDlg.close();
+      });
+      document.getElementById("btnRefreshOccupiedTables")?.addEventListener("click", async () => {
+        await refreshTableSessionsFromSupabase(true);
+        if (occupiedDlg?.open) occupiedDlg.close();
       });
 
       document.getElementById("btnOpenSettings").addEventListener("click", openSettingsDialog);
