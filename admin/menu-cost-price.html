@@ -8,24 +8,29 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/theme.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/js/environment.js"></script>
+  <script src="/admin/session.js"></script>
+  <script src="/admin/rbac.js"></script>
   <style>
     :root {
-      --cgs-bg-canvas: #050403;
-      --cgs-bg-dark: #0c0a08;
-      --cgs-bg-surface: #13100e;
-      --cgs-bg-card: #161310;
-      --cgs-bg-elevated: #1c1814;
-      --cgs-accent-gold: #c5a880;
-      --cgs-accent-gold-hover: #d4bda1;
+      --cgs-bg-canvas: #1B1412;
+      --cgs-bg-dark: #140f0d;
+      --cgs-bg-surface: #1f1917;
+      --cgs-bg-card: #241d1a;
+      --cgs-bg-elevated: #2d2420;
+      --cgs-accent-gold: #a4783a;
+      --cgs-accent-gold-hover: #c5a880;
+      --cgs-print-surface: #f8f4ed;
+      --cgs-print-ink: #1f1917;
       --cgs-text-main: #e6dfd5;
-      --cgs-text-muted: #8c7b68;
-      --cgs-text-dim: #524639;
-      --cgs-border: #221d17;
+      --cgs-text-soft: #cfc3b4;
+      --cgs-text-muted: #9b8a77;
+      --cgs-text-faded: #756656;
+      --cgs-text-dim: #5c4f42;
+      --cgs-border: #332924;
       --cgs-success: #7ac074;
       --cgs-danger: #ff6b6b;
-
-      --cgs-menu-success: #7ac074;
-      --cgs-menu-text-muted: #8c7b68;
     }
 
     * {
@@ -34,12 +39,20 @@
       box-sizing: border-box;
     }
 
+    body.admin-auth-pending {
+      visibility: hidden;
+    }
+
     body.cgs-menu {
       background-color: var(--cgs-bg-canvas);
       color: var(--cgs-text-main);
       font-family: 'Plus Jakarta Sans', sans-serif;
       -webkit-font-smoothing: antialiased;
       padding: 36px 20px;
+    }
+
+    body.hide-cost-pricing .cost-only {
+      display: none !important;
     }
 
     .cgs-container {
@@ -72,6 +85,13 @@
       color: var(--cgs-accent-gold);
     }
 
+    .cgs-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .cgs-toolbar {
       display: flex;
       gap: 14px;
@@ -90,6 +110,7 @@
       min-width: 240px;
       display: flex;
       align-items: center;
+      gap: 12px;
     }
 
     .cgs-search-icon {
@@ -110,11 +131,6 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
       border-radius: 4px;
       outline: none;
-      transition: border-color 0.2s;
-    }
-
-    #menuSearch::placeholder {
-      color: var(--cgs-text-muted);
     }
 
     #menuSearch:focus {
@@ -122,18 +138,23 @@
     }
 
     #manageStockBtn {
-      background: var(--cgs-accent-gold) !important;
-      color: var(--cgs-bg-dark) !important;
-      border: none !important;
-      font-family: 'Oswald', sans-serif !important;
-      font-size: 12px !important;
-      letter-spacing: 1px !important;
-      text-transform: uppercase !important;
-      border-radius: 2px !important;
+      background: var(--cgs-accent-gold);
+      color: var(--cgs-bg-dark);
+      border: none;
+      padding: 10px 18px;
+      height: 40px;
+      white-space: nowrap;
+      cursor: pointer;
+      font-weight: 700;
+      font-family: 'Oswald', sans-serif;
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border-radius: 2px;
     }
 
     #manageStockBtn:hover {
-      background: var(--cgs-accent-gold-hover) !important;
+      background: var(--cgs-accent-gold-hover);
     }
 
     .cgs-margin-pill {
@@ -163,7 +184,7 @@
       width: 54px;
       background: transparent;
       border: none;
-      color: var(--cgs-accent-gold);
+      color: var(--cgs-accent-gold-hover);
       font-family: 'Oswald', sans-serif;
       font-size: 15px;
       font-weight: 500;
@@ -181,7 +202,6 @@
       align-items: center;
       justify-content: center;
       font-size: 13px;
-      transition: background-color 0.2s, opacity 0.2s;
     }
 
     .cgs-margin-btn:hover:not(:disabled) {
@@ -208,7 +228,7 @@
     }
 
     .cgs-cost-card:hover {
-      border-color: rgba(197, 168, 128, 0.35);
+      border-color: rgba(164, 120, 58, 0.45);
     }
 
     .cgs-card-header {
@@ -234,7 +254,7 @@
       font-weight: 500;
       letter-spacing: 1.5px;
       text-transform: uppercase;
-      color: var(--cgs-accent-gold);
+      color: var(--cgs-accent-gold-hover);
     }
 
     .cgs-recipe-category {
@@ -249,6 +269,13 @@
       border-radius: 2px;
     }
 
+    .cgs-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     .cgs-action-btn {
       background: var(--cgs-bg-dark);
       border: 1px solid var(--cgs-border);
@@ -256,13 +283,15 @@
       padding: 6px 10px;
       border-radius: 2px;
       cursor: pointer;
-      font-size: 13px;
-      transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+      font-size: 12px;
+      font-family: 'Oswald', sans-serif;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
     }
 
     .cgs-action-btn:hover:not(:disabled) {
       border-color: var(--cgs-accent-gold);
-      color: var(--cgs-accent-gold);
+      color: var(--cgs-accent-gold-hover);
       background: var(--cgs-bg-elevated);
     }
 
@@ -271,15 +300,16 @@
       cursor: not-allowed;
     }
 
-    .cgs-recipe-body-grid {
+    .cgs-top-summary-grid {
       display: grid;
-      grid-template-columns: 148px 1fr;
-      gap: 20px;
-      align-items: start;
+      grid-template-columns: 116px 1fr;
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 16px;
     }
 
-    @media (max-width: 820px) {
-      .cgs-recipe-body-grid {
+    @media (max-width: 760px) {
+      .cgs-top-summary-grid {
         grid-template-columns: 1fr;
       }
     }
@@ -288,23 +318,22 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
     .cgs-photo-thumb {
-      width: 136px;
-      height: 136px;
+      width: 112px;
+      height: 112px;
       border-radius: 4px;
       border: 1px solid var(--cgs-border);
       background-color: var(--cgs-bg-dark);
-      color: var(--cgs-text-muted);
+      color: var(--cgs-text-faded);
       font-size: 11px;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       cursor: pointer;
-      position: relative;
     }
 
     .cgs-photo-thumb:hover {
@@ -315,68 +344,43 @@
       display: none;
     }
 
-    .cgs-photo-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      width: 100%;
-      max-width: 136px;
-    }
-
     .cgs-photo-upload-label {
-      font-family: 'Oswald', sans-serif;
-      font-size: 11px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--cgs-accent-gold);
-      border: 1px dashed var(--cgs-accent-gold);
-      padding: 5px 8px;
-      border-radius: 2px;
-      cursor: pointer;
-      text-align: center;
-      background: transparent;
-      transition: background-color 0.2s, color 0.2s;
-    }
-
-    .cgs-photo-upload-label:hover {
-      background: rgba(197, 168, 128, 0.12);
-      color: var(--cgs-accent-gold-hover);
-    }
-
-    .cgs-photo-crop-btn {
       font-family: 'Oswald', sans-serif;
       font-size: 10.5px;
       letter-spacing: 1px;
       text-transform: uppercase;
-      color: var(--cgs-text-main);
-      background: var(--cgs-bg-elevated);
-      border: 1px solid var(--cgs-border);
+      color: var(--cgs-accent-gold-hover);
+      border: 1px dashed var(--cgs-accent-gold);
       padding: 4px 8px;
       border-radius: 2px;
       cursor: pointer;
       text-align: center;
-    }
-
-    .cgs-photo-crop-btn:hover:not(:disabled) {
-      border-color: var(--cgs-accent-gold);
-      color: var(--cgs-accent-gold);
-    }
-
-    .cgs-photo-crop-btn:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
+      width: 100%;
     }
 
     .cgs-financial-strip {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      grid-template-columns: repeat(5, minmax(120px, 1fr));
       gap: 12px;
+      align-items: center;
       background-color: var(--cgs-bg-dark);
       border: 1px solid var(--cgs-border);
       border-left: 3px solid var(--cgs-accent-gold);
       border-radius: 4px;
-      padding: 12px 16px;
-      margin-bottom: 16px;
+      padding: 14px 16px;
+      height: 100%;
+    }
+
+    @media (max-width: 1080px) {
+      .cgs-financial-strip {
+        grid-template-columns: repeat(3, minmax(120px, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .cgs-financial-strip {
+        grid-template-columns: repeat(2, minmax(120px, 1fr));
+      }
     }
 
     .cgs-fin-block {
@@ -388,24 +392,25 @@
     }
 
     .cgs-fin-block.highlight-price {
-      background: rgba(197, 168, 128, 0.08);
-      outline: 1px solid rgba(197, 168, 128, 0.28);
+      background: rgba(164, 120, 58, 0.1);
+      outline: 1px solid rgba(164, 120, 58, 0.32);
     }
 
     .cgs-fin-label {
       font-family: 'Oswald', sans-serif;
       font-size: 11px;
-      letter-spacing: 1.2px;
+      letter-spacing: 1.1px;
       text-transform: uppercase;
       color: var(--cgs-text-muted);
       display: flex;
       align-items: center;
+      white-space: nowrap;
     }
 
     .cgs-fin-value {
       font-size: 15px;
       font-weight: 600;
-      color: var(--cgs-text-main);
+      color: var(--cgs-text-soft);
       display: flex;
       align-items: center;
       gap: 6px;
@@ -414,7 +419,7 @@
 
     .cgs-derived-price {
       font-weight: 700;
-      color: var(--cgs-accent-gold);
+      color: var(--cgs-accent-gold-hover);
       font-size: 15px;
     }
 
@@ -450,7 +455,7 @@
       width: 44px;
       background: transparent;
       border: none;
-      color: var(--cgs-text-main);
+      color: var(--cgs-text-soft);
       font-size: 13px;
       text-align: center;
       outline: none;
@@ -464,6 +469,7 @@
     .cgs-table-wrapper {
       width: 100%;
       overflow-x: auto;
+      overflow-y: visible;
       border: 1px solid var(--cgs-border);
       border-radius: 4px;
       background-color: var(--cgs-bg-dark);
@@ -487,18 +493,44 @@
     }
 
     .cgs-ingredient-table td {
-      padding: 8px 12px;
-      border-bottom: 1px solid rgba(34, 29, 23, 0.55);
-      color: var(--cgs-text-main);
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(51, 41, 36, 0.65);
+      color: var(--cgs-text-soft);
       font-size: 13px;
       vertical-align: middle;
+    }
+
+    .cgs-drag-handle {
+      cursor: grab;
+      color: var(--cgs-text-muted);
+      font-size: 14px;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 4px;
+      border-radius: 2px;
+    }
+
+    .cgs-drag-handle:hover {
+      color: var(--cgs-accent-gold-hover);
+      background: var(--cgs-bg-elevated);
+    }
+
+    tr.cgs-ing-row.drag-over {
+      border-top: 2px solid var(--cgs-accent-gold-hover);
+      background: rgba(164, 120, 58, 0.12);
+    }
+
+    tr.cgs-ing-row.dragging {
+      opacity: 0.45;
     }
 
     .cgs-table-input {
       width: 100%;
       background-color: var(--cgs-bg-surface);
       border: 1px solid var(--cgs-border);
-      color: var(--cgs-text-main);
+      color: var(--cgs-text-soft);
       padding: 6px 9px;
       font-size: 13px;
       font-family: 'Plus Jakarta Sans', sans-serif;
@@ -511,18 +543,202 @@
     }
 
     .cgs-table-input:disabled {
-      opacity: 0.85;
+      opacity: 0.9;
       background-color: transparent;
       border-color: transparent;
     }
 
-    .cgs-card-footer {
+    .cgs-add-ing-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cgs-sync-status {
+      font-size: 11.5px;
+      color: var(--cgs-text-muted);
+    }
+
+    /* Kitchen Prep & Plating Method */
+    .cgs-prep-sheet {
+      margin-top: 18px;
+      padding: 16px 18px;
+      background: linear-gradient(180deg, rgba(45, 36, 32, 0.52) 0%, rgba(20, 15, 13, 0.92) 100%);
+      border: 1px solid rgba(164, 120, 58, 0.35);
+      border-left: 4px solid var(--cgs-accent-gold);
+      border-radius: 5px;
+    }
+
+    .cgs-prep-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 14px;
-      gap: 12px;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(164, 120, 58, 0.2);
       flex-wrap: wrap;
+    }
+
+    .cgs-prep-header h4 {
+      font-family: 'Oswald', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--cgs-accent-gold-hover);
+    }
+
+    .cgs-prep-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cgs-print-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--cgs-text-muted);
+      cursor: pointer;
+    }
+
+    .cgs-prep-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      list-style: circle;
+    }
+    
+    .cgs-prep-grid ul {
+      list-style-type: disc;
+    }
+
+    @media (max-width: 900px) {
+      .cgs-prep-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cgs-prep-stage {
+      background-color: var(--cgs-bg-surface);
+      border: 1px solid rgba(164, 120, 58, 0.28);
+      border-radius: 4px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cgs-prep-stage-label {
+      font-family: 'Oswald', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #b8986b;
+    }
+
+    .cgs-prep-toolbar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cgs-fmt-btn {
+      background: var(--cgs-bg-elevated);
+      color: var(--cgs-text-soft);
+      border: 1px solid var(--cgs-border);
+      padding: 3px 9px;
+      border-radius: 2px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .cgs-fmt-btn:hover:not(:disabled) {
+      border-color: var(--cgs-accent-gold);
+      color: var(--cgs-accent-gold-hover);
+    }
+
+    .cgs-fmt-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* Native WYSIWYG editor */
+    .cgs-wysiwyg-editor {
+      width: 100%;
+      min-height: 112px;
+      background-color: rgba(20, 15, 13, 0.72);
+      border: 1px solid rgba(164, 120, 58, 0.22);
+      color: var(--cgs-text-soft);
+      border-radius: 3px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      line-height: 1.55;
+      outline: none;
+      overflow-wrap: anywhere;
+    }
+
+    .cgs-wysiwyg-editor[contenteditable="true"] {
+      background-color: var(--cgs-bg-dark);
+      border-color: rgba(164, 120, 58, 0.55);
+    }
+
+    .cgs-wysiwyg-editor[contenteditable="true"]:focus {
+      border-color: var(--cgs-accent-gold-hover);
+    }
+
+    .cgs-wysiwyg-editor[data-empty="true"]::before {
+      content: attr(data-placeholder);
+      color: var(--cgs-text-faded);
+      font-style: italic;
+      pointer-events: none;
+    }
+
+    .cgs-wysiwyg-editor ul {
+      padding-left: 20px;
+      margin: 4px 0;
+    }
+
+    .cgs-wysiwyg-editor li {
+      margin-bottom: 3px;
+    }
+
+    .cgs-prep-photo-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .cgs-prep-thumb {
+      width: 130px;
+      height: 130px;
+      border-radius: 4px;
+      border: 1px solid rgba(164, 120, 58, 0.32);
+      background: var(--cgs-bg-dark);
+      color: var(--cgs-text-faded);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .cgs-prep-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .cgs-btn-primary {
@@ -565,254 +781,144 @@
       font-size: 12px;
     }
 
-    .autocomplete-dropdown {
+    #floatingIngDropdown {
       display: none;
-      position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
+      position: fixed;
       background-color: var(--cgs-bg-elevated);
-      border: 1px solid var(--cgs-accent-gold);
-      border-radius: 2px;
-      max-height: 180px;
+      border: 1px solid var(--cgs-accent-gold-hover);
+      border-radius: 4px;
+      max-height: 220px;
       overflow-y: auto;
-      z-index: 2000;
+      z-index: 99999;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.85);
+    }
+
+    .autocomplete-add-option {
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      background-color: var(--cgs-accent-gold);
+      color: var(--cgs-bg-dark);
+      cursor: pointer;
+      border-bottom: 1px solid rgba(51, 41, 36, 0.5);
+    }
+
+    .autocomplete-add-option:hover {
+      background-color: var(--cgs-accent-gold-hover);
     }
 
     .autocomplete-item {
-      padding: 7px 10px;
-      font-size: 12.5px;
-      color: var(--cgs-text-main);
+      padding: 8px 12px;
+      font-size: 13px;
+      color: var(--cgs-text-soft);
       cursor: pointer;
+      border-bottom: 1px solid rgba(51, 41, 36, 0.5);
     }
 
-    .autocomplete-item:hover {
-      background-color: var(--cgs-accent-gold);
-      color: var(--cgs-bg-dark);
+    .autocomplete-item:last-child {
+      border-bottom: none;
     }
 
-    .badge-highlight-yellow {
+    .autocomplete-item:hover,
+    .autocomplete-item.active {
       background-color: var(--cgs-accent-gold);
       color: var(--cgs-bg-dark);
-      font-size: 11px;
       font-weight: 600;
-      padding: 4px 8px;
-      border-radius: 2px;
-      cursor: pointer;
     }
 
-    .cgs-dialog-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 4, 3, 0.85);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 99999;
-      padding: 20px;
-    }
-
-    .cgs-dialog-box {
-      background: var(--cgs-bg-surface);
-      border: 1px solid var(--cgs-border);
-      width: 100%;
-      max-width: 460px;
-      padding: 24px;
-      border-radius: 4px;
+    .cgs-modal-field {
       display: flex;
       flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .cgs-modal-field label {
+      font-family: 'Oswald', sans-serif;
+      font-size: 11.5px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--cgs-accent-gold-hover);
+    }
+
+    .cgs-modal-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
     }
 
-    .cgs-dialog-header {
-      font-family: 'Oswald', sans-serif;
-      font-size: 18px;
-      text-transform: uppercase;
-      color: var(--cgs-accent-gold);
-      border-bottom: 1px solid var(--cgs-border);
-      padding-bottom: 8px;
+    @media (max-width: 720px) {
+      .cgs-modal-grid-2 {
+        grid-template-columns: 1fr;
+      }
     }
 
-    .cgs-dialog-body {
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: var(--cgs-text-main);
-    }
+    @media print {
+      body.cgs-menu {
+        background: var(--cgs-print-surface) !important;
+        color: var(--cgs-print-ink) !important;
+        padding: 0 !important;
+      }
 
-    .cgs-dialog-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      border-top: 1px solid var(--cgs-border);
-      padding-top: 14px;
-    }
+      .cgs-toolbar,
+      .cgs-header-actions,
+      .cgs-card-actions,
+      .cgs-print-toggle,
+      .ing-delete-db-btn,
+      .row-del-btn,
+      .cgs-drag-handle,
+      .cgs-prep-toolbar,
+      .prep-photo-btn,
+      .prep-photo-clear-btn,
+      #floatingIngDropdown {
+        display: none !important;
+      }
 
-    .cgs-dialog-btn {
-      padding: 8px 16px;
-      font-family: 'Oswald', sans-serif;
-      font-size: 12px;
-      text-transform: uppercase;
-      border-radius: 2px;
-      cursor: pointer;
-      border: none;
-    }
+      body.print-hide-costs .cost-only {
+        display: none !important;
+      }
 
-    .cgs-dialog-btn-primary {
-      background: var(--cgs-accent-gold);
-      color: var(--cgs-bg-dark);
-      font-weight: 700;
-    }
+      body.printing-single-card .cgs-cost-card:not(.print-target-card) {
+        display: none !important;
+      }
 
-    .cgs-dialog-btn-secondary {
-      background: var(--cgs-bg-elevated);
-      color: var(--cgs-text-main);
-      border: 1px solid var(--cgs-border);
-    }
+      .cgs-container {
+        max-width: 100% !important;
+        background: var(--cgs-print-surface) !important;
+        color: var(--cgs-print-ink) !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 10px !important;
+      }
 
-    .cgs-dialog-btn-danger {
-      background: var(--cgs-danger);
-      color: var(--cgs-bg-dark);
-      font-weight: 700;
-    }
-
-    /* Interactive Image Cropper Modal */
-    #imageCropModal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 4, 3, 0.9);
-      z-index: 10000;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-    }
-
-    .cgs-crop-dialog {
-      background: var(--cgs-bg-surface);
-      border: 1px solid var(--cgs-border);
-      border-radius: 6px;
-      width: 100%;
-      max-width: 520px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
-    }
-
-    .cgs-crop-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 16px 20px;
-      background: var(--cgs-bg-card);
-      border-bottom: 1px solid var(--cgs-border);
-    }
-
-    .cgs-crop-header h3 {
-      font-family: 'Oswald', sans-serif;
-      font-size: 16px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--cgs-accent-gold);
-      margin: 0;
-    }
-
-    .cgs-crop-body {
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .cgs-crop-stage {
-      width: 300px;
-      height: 300px;
-      position: relative;
-      overflow: hidden;
-      background: var(--cgs-bg-dark);
-      border: 2px solid var(--cgs-accent-gold);
-      border-radius: 4px;
-      cursor: grab;
-      user-select: none;
-      touch-action: none;
-    }
-
-    .cgs-crop-stage.dragging {
-      cursor: grabbing;
-    }
-
-    .cgs-crop-stage img {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      max-width: none;
-      transform-origin: center center;
-      pointer-events: none;
-    }
-
-    .cgs-crop-controls {
-      width: 100%;
-      max-width: 340px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .cgs-crop-zoom-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      color: var(--cgs-text-muted);
-    }
-
-    .cgs-crop-zoom-row input[type="range"] {
-      flex: 1;
-      accent-color: var(--cgs-accent-gold);
-      cursor: pointer;
-    }
-
-    .cgs-crop-aspect-row {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .cgs-aspect-btn {
-      background: var(--cgs-bg-dark);
-      color: var(--cgs-text-muted);
-      border: 1px solid var(--cgs-border);
-      padding: 5px 12px;
-      border-radius: 2px;
-      font-family: 'Oswald', sans-serif;
-      font-size: 11px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-
-    .cgs-aspect-btn.active {
-      background: var(--cgs-accent-gold);
-      color: var(--cgs-bg-dark);
-      border-color: var(--cgs-accent-gold);
-      font-weight: 700;
-    }
-
-    .cgs-crop-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      padding: 14px 20px;
-      background: var(--cgs-bg-card);
-      border-top: 1px solid var(--cgs-border);
+      .cgs-cost-card,
+      .cgs-financial-strip,
+      .cgs-prep-sheet,
+      .cgs-prep-stage,
+      .cgs-wysiwyg-editor,
+      .cgs-table-wrapper,
+      .cgs-ingredient-table th,
+      .cgs-ingredient-table td,
+      .cgs-table-input,
+      .cgs-prep-thumb {
+        background: var(--cgs-print-surface) !important;
+        color: var(--cgs-print-ink) !important;
+        border-color: var(--cgs-accent-gold) !important;
+        break-inside: avoid;
+      }
     }
   </style>
 </head>
-<body class="cgs-menu">
+<body class="cgs-menu admin-auth-pending hide-cost-pricing">
   <div class="cgs-container">
     <header class="cgs-page-header">
       <h1>Food Menu - Cost and Price Matrix</h1>
+      <div class="cgs-header-actions">
+        <button type="button" id="openAddNewItemBtn" class="cgs-btn-primary" onclick="openAddNewItemModal()">+ Add New Item</button>
+        <a href="/admin/pos.html" class="cgs-action-btn" style="text-decoration:none;">POS</a>
+        <a href="/admin/users.html" id="navUsersBtn" class="cgs-action-btn" style="text-decoration:none; display:none;">Users &amp; Roles</a>
+        <button type="button" class="cgs-action-btn" onclick="logout()">Logout</button>
+      </div>
     </header>
 
     <div class="cgs-toolbar">
@@ -826,7 +932,7 @@
         />
       </div>
       <span id="unsaved-global-changes" class="unsaved-indicator"></span>
-      <div class="cgs-margin-pill">
+      <div class="cgs-margin-pill cost-only">
         <span class="cgs-margin-label">Base Margin (%)</span>
         <input
           type="number"
@@ -862,47 +968,26 @@
     <div id="recipeContainer"></div>
   </div>
 
-  <!-- Image Cropper Modal -->
-  <div id="imageCropModal" onclick="handleCropBackdropClick(event)">
-    <div class="cgs-crop-dialog">
-      <div class="cgs-crop-header">
-        <h3>Crop Item Photo</h3>
-        <button
-          type="button"
-          onclick="closeCropModal()"
-          style="background: none; border: none; color: #8c7b68; font-size: 18px; cursor: pointer;"
-        >✕</button>
+  <div id="floatingIngDropdown"></div>
+
+  <div
+    id="addItemModal"
+    class="cgs-modal"
+    style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(27, 20, 18, 0.9); z-index: 1005; justify-content: center; align-items: center;"
+    onclick="if (event.target.id === 'addItemModal') closeAddNewItemModal()"
+  >
+    <div
+      class="cgs-modal-content"
+      style="background: #1f1917; border: 1px solid #332924; border-radius: 6px; width: 95%; max-width: 920px; max-height: 88vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8); overflow: hidden;"
+    >
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-bottom: 1px solid #332924; background: #241d1a; flex-shrink: 0;">
+        <h3 style="color: #c5a880; font-family: 'Oswald', sans-serif; letter-spacing: 1.5px; text-transform: uppercase; margin: 0; font-size: 1.2rem;">Add New Menu Item</h3>
+        <button type="button" onclick="closeAddNewItemModal()" style="background: none; border: none; color: #9b8a77; font-size: 1.25rem; cursor: pointer;">✕</button>
       </div>
-      <div class="cgs-crop-body">
-        <div class="cgs-crop-aspect-row">
-          <button type="button" id="cropAspect11" class="cgs-aspect-btn active" onclick="setCropAspect(1, 1)">1 : 1 Square</button>
-          <button type="button" id="cropAspect43" class="cgs-aspect-btn" onclick="setCropAspect(4, 3)">4 : 3 Landscape</button>
-        </div>
-        <div id="cropStage" class="cgs-crop-stage">
-          <img id="cropPreviewImg" src="" alt="Crop preview" />
-        </div>
-        <div class="cgs-crop-controls">
-          <div class="cgs-crop-zoom-row">
-            <span>Zoom</span>
-            <input type="range" id="cropZoomSlider" min="1" max="3" step="0.02" value="1" oninput="handleCropZoom(this.value)" />
-            <span id="cropZoomValue">100%</span>
-          </div>
-          <div style="font-size: 11px; color: var(--cgs-text-muted); text-align: center;">
-            Drag photo inside frame to position • Scroll or slide to zoom
-          </div>
-        </div>
-      </div>
-      <div class="cgs-crop-footer">
-        <button
-          type="button"
-          onclick="closeCropModal()"
-          style="background: #1c1814; color: #e6dfd5; border: 1px solid #221d17; padding: 8px 16px; border-radius: 2px; cursor: pointer; font-family: 'Oswald', sans-serif; letter-spacing: 1px; text-transform: uppercase; font-size: 12px;"
-        >Cancel</button>
-        <button
-          type="button"
-          onclick="applyCroppedImage()"
-          style="background: #c5a880; color: #0c0a08; border: none; padding: 8px 18px; border-radius: 2px; cursor: pointer; font-family: 'Oswald', sans-serif; letter-spacing: 1px; text-transform: uppercase; font-size: 12px; font-weight: 700;"
-        >Apply Crop</button>
+      <div id="addItemModalBody" style="padding: 24px; overflow-y: auto; flex-grow: 1; background: #1f1917;"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #332924; background: #241d1a; flex-shrink: 0;">
+        <button type="button" onclick="closeAddNewItemModal()" style="background: #2d2420; color: #e6dfd5; border: 1px solid #332924; padding: 8px 16px; border-radius: 2px; cursor: pointer; font-family: 'Oswald', sans-serif; letter-spacing: 1px; text-transform: uppercase; font-size: 12px;">Cancel</button>
+        <button type="button" id="saveNewItemBtn" onclick="saveNewMenuItemFromModal()" class="cgs-btn-primary">Create Item</button>
       </div>
     </div>
   </div>
@@ -910,41 +995,26 @@
   <div
     id="recipeModal"
     class="cgs-modal"
-    style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(5, 4, 3, 0.88); z-index: 1000; justify-content: center; align-items: center;"
-    onclick="handleModalBackgroundClick(event)"
+    style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(27, 20, 18, 0.9); z-index: 1000; justify-content: center; align-items: center;"
+    onclick="if (event.target.id === 'recipeModal') confirmCloseRecipeModal()"
   >
     <div
       class="cgs-modal-content"
-      style="background: #13100e; border: 1px solid #221d17; border-radius: 6px; width: 95%; max-width: 1050px; height: 85vh; max-height: 900px; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8); overflow: hidden;"
+      style="background: #1f1917; border: 1px solid #332924; border-radius: 6px; width: 95%; max-width: 1050px; height: 85vh; max-height: 900px; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8); overflow: hidden;"
     >
-      <div
-        style="display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-bottom: 1px solid #221d17; background: #161310; flex-shrink: 0;"
-      >
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 18px 24px; border-bottom: 1px solid #332924; background: #241d1a; flex-shrink: 0;">
         <h3 style="color: #c5a880; font-family: 'Oswald', sans-serif; letter-spacing: 1.5px; text-transform: uppercase; margin: 0; font-size: 1.2rem;">Duplicate &amp; Customize Recipe</h3>
-        <button
-          type="button"
-          onclick="confirmCloseRecipeModal()"
-          style="background: none; border: none; color: #8c7b68; font-size: 1.25rem; cursor: pointer;"
-        >✕</button>
+        <button type="button" onclick="confirmCloseRecipeModal()" style="background: none; border: none; color: #9b8a77; font-size: 1.25rem; cursor: pointer;">✕</button>
       </div>
-
-      <div id="recipeModalBody" style="padding: 24px; overflow-y: auto; flex-grow: 1; background: #13100e;"></div>
-
-      <div
-        style="display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #221d17; background: #161310; flex-shrink: 0;"
-      >
-        <button
-          type="button"
-          onclick="confirmCloseRecipeModal()"
-          style="background: #1c1814; color: #e6dfd5; border: 1px solid #221d17; padding: 8px 16px; border-radius: 2px; cursor: pointer; font-family: 'Oswald', sans-serif; letter-spacing: 1px; text-transform: uppercase; font-size: 12px;"
-        >Cancel</button>
+      <div id="recipeModalBody" style="padding: 24px; overflow-y: auto; flex-grow: 1; background: #1f1917;"></div>
+      <div style="display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid #332924; background: #241d1a; flex-shrink: 0;">
+        <button type="button" onclick="confirmCloseRecipeModal()" style="background: #2d2420; color: #e6dfd5; border: 1px solid #332924; padding: 8px 16px; border-radius: 2px; cursor: pointer; font-family: 'Oswald', sans-serif; letter-spacing: 1px; text-transform: uppercase; font-size: 12px;">Cancel</button>
         <button
           type="button"
           id="modalSaveBtn"
-          onclick="saveDuplicatedRecipeFromModal(this)"
+          onclick="saveDuplicatedRecipeFromModal()"
           disabled
-          style="background: #c5a880; color: #0c0a08; border: none; padding: 8px 18px; border-radius: 2px; cursor: not-allowed; opacity: 0.4; font-family: 'Oswald', sans-serif; letter-spacing: 1px; text-transform: uppercase; font-size: 12px; font-weight: 700;"
-          title="Ensure name is unique and all ingredient rows are filled."
+          style="background: #a4783a; color: #140f0d; border: none; padding: 8px 18px; border-radius: 2px; cursor: not-allowed; opacity: 0.4; font-family: 'Oswald', sans-serif; letter-spacing: 1px; text-transform: uppercase; font-size: 12px; font-weight: 700;"
         >Save New Recipe</button>
       </div>
     </div>
@@ -955,8 +1025,6 @@
     <img class="cgs-modal-content" id="modalImage" alt="Recipe preview" />
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/js/environment.js"></script>
   <script src="/js/menu-cost-price.js"></script>
 </body>
 </html>

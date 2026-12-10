@@ -2,6 +2,8 @@
   const CGS_PERMISSIONS = [
     { key: "pos_access", label: "Access POS Screen", group: "Core POS" },
     { key: "pos_transactions", label: "Core POS Transactions (Orders, KOT, Billing & Receipts)", group: "Core POS" },
+    { key: "menu_cost_access", label: "Access Menu, Recipes & Prep Matrix", group: "Menu & Kitchen" },
+    { key: "view_cost_pricing", label: "View Cost, Price & Margins on Menu Matrix", group: "Menu & Kitchen" },
     { key: "waive_off", label: "Waive-Off Bill / Items", group: "Sensitive Actions" },
     { key: "refund", label: "Issue Refund", group: "Sensitive Actions" },
     { key: "replace", label: "Replace Settled Items", group: "Sensitive Actions" },
@@ -20,6 +22,7 @@
     manager: [
       "pos_access",
       "pos_transactions",
+      "menu_cost_access",
       "waive_off",
       "refund",
       "replace",
