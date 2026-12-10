@@ -675,7 +675,6 @@
       min-height: 112px;
       background-color: rgba(20, 15, 13, 0.72);
       border: 1px solid rgba(164, 120, 58, 0.22);
-      color: var(--cgs-text-soft);
       border-radius: 3px;
       padding: 9px 11px;
       font-size: 13px;
@@ -699,6 +698,14 @@
       color: var(--cgs-text-faded);
       font-style: italic;
       pointer-events: none;
+    }
+
+    .cgs-wysiwyg-editor, .cgs-wysiwyg-editor p {
+      color: var(--cgs-text-soft);
+    }
+
+    .cgs-wysiwyg-editor[contenteditable="true"], .cgs-wysiwyg-editor[contenteditable="true"] p {
+      color: var(--cgs-text-main);
     }
 
     .cgs-wysiwyg-editor ul {
