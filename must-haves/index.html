@@ -197,27 +197,33 @@
             let categoryImage = '';
             
             // 1. Look for a valid image on any featured item in this category
-            const itemWithImage = items.find(item => !item.hidden && item.featured && (item.image_url || item.image_path || item.imageUrl || item.imagePath || item.image || item.img));
+            const itemWithImage = items.find(item => !item.hidden && item.featured && item.image_url);
             
             if (itemWithImage) {
-                categoryImage = itemWithImage.image_url || itemWithImage.image_path || itemWithImage.imageUrl || itemWithImage.imagePath || itemWithImage.image || itemWithImage.img;
+                categoryImage = itemWithImage.image_url;
             } 
             
             // 2. If still empty, check if the category object itself has an image property
             if (!categoryImage) {
-                categoryImage = category.image_url || category.image_path || category.imageUrl || category.imagePath || category.image || category.img;
+                categoryImage = category.image_url;
             }
 
                 // 1. Create Double-Bordered Square Thumbnail Tab Element
                 const thumbItem = document.createElement('div');
                 thumbItem.className = `category-thumb-item ${isFirstTab ? 'active' : ''}`;
                 thumbItem.setAttribute('data-tab', catSlug);
+
+                const imgHtml = categoryImage 
+                ? `<img src="${categoryImage}" alt="${catName}" loading="lazy">` 
+                : '';
+
                 thumbItem.innerHTML = `
                     <div class="category-thumb-box">
-                        <img src="${categoryImage}" alt="${catName}" loading="lazy">
+                        ${imgHtml}
                     </div>
                     <span class="category-thumb-name">${catName}</span>
                 `;
+
 
                 // Tab Click Interactivity
                 thumbItem.addEventListener('click', () => {

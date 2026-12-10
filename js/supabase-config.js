@@ -63,8 +63,7 @@ window.fetchMasterMenuFromDatabase = async function() {
                     featured: item.is_featured,
                     hidden: item.is_hidden,
                     sortOrder: item.sort_order,
-                    image_url: item.image_url || '',
-                    image_path: item.image_path || ''
+                    image_url: item.image_url || ''
                 }))
             };
         });
