@@ -568,6 +568,14 @@ function printRecipeCard(btn) {
   }, 250);
 }
 
+function printRecipeBook() {
+  document.body.classList.add('print-hide-costs', 'printing-recipe-book');
+  window.print();
+  setTimeout(() => {
+    document.body.classList.remove('printing-recipe-book');
+  }, 250);
+}
+
 function setCardEditingState(card, nowEditing) {
   card.querySelectorAll('input:not(#menuSearch):not(#baseMarginInput):not(.hide-costs-print-chk):not(.cgs-ssot-locked)').forEach(input => {
     input.disabled = !nowEditing;

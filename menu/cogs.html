@@ -62,6 +62,10 @@
       display: none !important;
     }
 
+    .cgs-print-book-title {
+      display: none;
+    }
+
     .cgs-container {
       max-width: 1300px;
       margin: 0 auto;
@@ -97,6 +101,24 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+    }
+
+    .cgs-btn-secondary {
+      background-color: var(--cgs-bg-dark);
+      color: var(--cgs-accent-gold-hover);
+      border: 1px solid var(--cgs-accent-gold);
+      padding: 8px 16px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .cgs-btn-secondary:hover {
+      background-color: var(--cgs-bg-elevated);
     }
 
     .cgs-toolbar {
@@ -882,58 +904,275 @@
       }
     }
 
+    /* =====================================================================
+       RECIPE BOOK & COMPACT WALL SHEET PRINT LAYOUT
+       ===================================================================== */
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
     @media print {
-      body.cgs-menu {
-        background: var(--cgs-print-surface) !important;
-        color: var(--cgs-print-ink) !important;
-        padding: 0 !important;
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        background-image: none !important;
       }
 
+      body.cgs-menu {
+        background: #ffffff !important;
+        color: #1f1917 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      #cgs-common-admin-bar,
       .cgs-toolbar,
       .cgs-header-actions,
       .cgs-card-actions,
+      .cgs-add-ing-row,
+      .cgs-photo-section,
+      .cgs-photo-upload-label,
       .cgs-print-toggle,
+      .cgs-prep-controls,
+      .cgs-prep-toolbar,
+      .cgs-prep-photo-box,
       .ing-delete-db-btn,
       .row-del-btn,
       .cgs-drag-handle,
-      .cgs-prep-toolbar,
-      .prep-photo-btn,
-      .prep-photo-clear-btn,
-      #floatingIngDropdown {
+      .unsaved-indicator,
+      #floatingIngDropdown,
+      .cost-only {
         display: none !important;
       }
 
-      body.print-hide-costs .cost-only {
+      .cgs-page-header {
+        border-bottom: 2px solid #cfa96d !important;
+        padding-bottom: 8px !important;
+        margin-bottom: 12px !important;
+      }
+
+      .cgs-screen-title {
         display: none !important;
       }
 
-      body.printing-single-card .cgs-cost-card:not(.print-target-card) {
-        display: none !important;
+      .cgs-print-book-title {
+        display: block !important;
+        font-family: 'Oswald', sans-serif !important;
+        font-size: 20px !important;
+        font-weight: 600 !important;
+        letter-spacing: 2px !important;
+        text-transform: uppercase !important;
+        color: #1f1917 !important;
       }
 
       .cgs-container {
         max-width: 100% !important;
-        background: var(--cgs-print-surface) !important;
-        color: var(--cgs-print-ink) !important;
+        background: #ffffff !important;
+        color: #1f1917 !important;
         border: none !important;
-        box-shadow: none !important;
-        padding: 10px !important;
+        padding: 0 !important;
       }
 
-      .cgs-cost-card,
-      .cgs-financial-strip,
-      .cgs-prep-sheet,
-      .cgs-prep-stage,
+      body.printing-wall-sheet #recipeContainer {
+        display: block !important;
+        column-count: 1 !important;
+        grid-template-columns: none !important;
+        flex-direction: column !important;
+      }
+
+      .cgs-cost-card {
+        background: #fdfaf4 !important;
+        color: #1f1917 !important;
+        border: 1px solid #cfa96d !important;
+        border-radius: 5px !important;
+        padding: 12px 14px !important;
+        margin-bottom: 12px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+
+      .cgs-card-header {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 12px !important;
+        background: #f8f4ed !important;
+        color: #1f1917 !important;
+        border: 1px solid #cfa96d !important;
+        border-radius: 4px !important;
+        padding: 8px 12px !important;
+        margin-bottom: 10px !important;
+      }
+
+      .cgs-card-header *,
+      .cgs-recipe-meta,
+      .cgs-recipe-meta * {
+        background: transparent !important;
+        color: #1f1917 !important;
+      }
+
+      .cgs-wall-header-yield {
+        display: inline-flex !important;
+        align-items: center !important;
+        padding: 4px 10px !important;
+        background: #ffffff !important;
+        border: 1.5px solid #cfa96d !important;
+        border-radius: 4px !important;
+        font-family: 'Oswald', sans-serif !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.8px !important;
+        text-transform: uppercase !important;
+        color: #1f1917 !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+
+      .cgs-recipe-title {
+        color: #1f1917 !important;
+        font-size: 20px !important;
+        font-weight: 700 !important;
+        letter-spacing: 1px !important;
+      }
+
+      .cgs-recipe-category {
+        background: #ffffff !important;
+        color: #1f1917 !important;
+        border: 1px solid #cfa96d !important;
+        font-weight: 600 !important;
+      }
+
+      body.printing-wall-sheet .cgs-cost-card.cgs-wall-hidden-print,
+      body.printing-wall-sheet .cgs-top-summary-grid,
+      body.printing-wall-sheet .cgs-table-wrapper {
+        display: none !important;
+      }
+
+      body.printing-wall-sheet .cgs-wall-ing-strip {
+        display: flex !important;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      body.printing-wall-sheet .cgs-wall-ing-chip {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 2px;
+        min-width: 112px;
+        padding: 7px 12px;
+        background: #ffffff !important;
+        border: 1.5px solid #cfa96d !important;
+        border-radius: 4px;
+        line-height: 1.2;
+        color: #1f1917 !important;
+      }
+
+      body.printing-wall-sheet .cgs-wall-ing-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: #1f1917 !important;
+      }
+
+      body.printing-wall-sheet .cgs-wall-ing-qty {
+        font-size: 17px;
+        font-weight: 700;
+        color: #1f1917 !important;
+      }
+
+      .cgs-prep-sheet {
+        background: #ffffff !important;
+        border: 1px solid #cfa96d !important;
+        border-left: 3px solid #cfa96d !important;
+        padding: 8px 10px !important;
+        margin-top: 8px !important;
+      }
+
+      body.printing-wall-sheet .cgs-prep-header {
+        display: none !important;
+      }
+
+      .cgs-prep-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+      }
+
+      .cgs-prep-stage {
+        background: #f8f4ed !important;
+        border: 1px solid #e5d8c5 !important;
+        padding: 7px 9px !important;
+        break-inside: avoid !important;
+      }
+
+      .cgs-prep-stage-label {
+        color: #1f1917 !important;
+        font-size: 11px !important;
+        font-weight: 600 !important;
+      }
+
+      .cgs-prep-stage.cgs-prep-empty-print {
+        display: none !important;
+      }
+
+      .cgs-prep-sheet.cgs-prep-empty-print {
+        display: none !important;
+      }
+
       .cgs-wysiwyg-editor,
-      .cgs-table-wrapper,
-      .cgs-ingredient-table th,
-      .cgs-ingredient-table td,
-      .cgs-table-input,
-      .cgs-prep-thumb {
-        background: var(--cgs-print-surface) !important;
-        color: var(--cgs-print-ink) !important;
-        border-color: var(--cgs-accent-gold) !important;
-        break-inside: avoid;
+      .cgs-wysiwyg-editor p {
+        background: transparent !important;
+        border: none !important;
+        color: #1f1917 !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-size: 12px !important;
+        line-height: 1.42 !important;
+      }
+
+      .cgs-wysiwyg-editor ul,
+      .cgs-wysiwyg-editor ol {
+        background: transparent !important;
+        border: none !important;
+        color: #1f1917 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding-left: 18px !important;
+        list-style-type: disc !important;
+        list-style-position: outside !important;
+        font-size: 12px !important;
+        line-height: 1.42 !important;
+      }
+
+      .cgs-wysiwyg-editor li {
+        display: list-item !important;
+        background: transparent !important;
+        color: #1f1917 !important;
+        margin-bottom: 3px !important;
+      }
+
+      .cgs-wysiwyg-editor li:last-child {
+        margin-bottom: 0 !important;
+      }
+
+      .cgs-wysiwyg-editor[data-empty="true"]::before {
+        display: none !important;
+      }
+
+      body.printing-recipe-book .cgs-cost-card {
+        page-break-after: always;
+        break-after: page;
+      }
+
+      body.printing-recipe-book .cgs-cost-card:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
       }
     }
   </style>
@@ -941,8 +1180,11 @@
 <body class="cgs-menu admin-auth-pending hide-cost-pricing">
   <div class="cgs-container">
     <header class="cgs-page-header">
-      <h1>COGS (Cost &amp; Price Matrix)</h1>
+      <h1 class="cgs-screen-title">COGS (Cost &amp; Price Matrix)</h1>
+      <h1 class="cgs-print-book-title">CGS Cafe — Recipe Book</h1>
       <div class="cgs-header-actions">
+        <button type="button" id="printWallSheetBtn" class="cgs-btn-secondary" onclick="printWallCheatSheet()">📌 Print Wall Sheet</button>
+        <button type="button" id="printRecipeBookBtn" class="cgs-btn-secondary" onclick="printRecipeBook()">🖨️ Print Recipe Book</button>
         <button type="button" id="openAddNewItemBtn" class="cgs-btn-primary" onclick="openAddNewItemModal()">+ Add New Item</button>
       </div>
     </header>
@@ -1136,6 +1378,356 @@
       });
     };
   </script>
+  <script>
+    function escapeWallHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function isCardVisibleOnScreen(card) {
+      if (!card) return false;
+      if (card.hidden || card.getAttribute("aria-hidden") === "true") return false;
+      const inlineDisplay = (card.style.display || "").trim().toLowerCase();
+      if (inlineDisplay === "none") return false;
+      const computed = window.getComputedStyle(card);
+      if (computed.display === "none" || computed.visibility === "hidden") return false;
+      return true;
+    }
+
+    function preserveMenuSectionOrder() {
+      const container = document.getElementById("recipeContainer");
+      if (!container) return;
+
+      // Capture the exact on-screen DOM order once before mutating classes/strips
+      if (!container.dataset.menuOrderCaptured) {
+        Array.from(container.children).forEach((el, idx) => {
+          if (el.dataset && el.dataset.menuOrder === undefined) {
+            el.dataset.menuOrder = String(idx);
+          }
+        });
+        container.dataset.menuOrderCaptured = "true";
+      }
+
+      // Restore original menu order if any script/layout shifted cards or section wrappers
+      const ordered = Array.from(container.children).sort((a, b) => {
+        const oa = Number(a.dataset?.menuOrder ?? 0);
+        const ob = Number(b.dataset?.menuOrder ?? 0);
+        return oa - ob;
+      });
+      ordered.forEach(el => container.appendChild(el));
+    }
+
+    function syncWallVisibilityFromMenu() {
+      preserveMenuSectionOrder();
+      const cards = Array.from(document.querySelectorAll(".cgs-cost-card"));
+      cards.forEach(card => {
+        card.classList.remove("cgs-wall-hidden-print");
+        if (!isCardVisibleOnScreen(card)) {
+          card.classList.add("cgs-wall-hidden-print");
+        }
+      });
+    }
+
+    function buildWallIngredientStrips() {
+      document.querySelectorAll(".cgs-cost-card").forEach(card => {
+        card.querySelector(".cgs-wall-ing-strip")?.remove();
+        card.querySelector(".cgs-wall-header-yield")?.remove();
+        if (card.classList.contains("cgs-wall-hidden-print") || !isCardVisibleOnScreen(card)) return;
+
+        const yieldVal = (card.querySelector(".recipe-serving-size-input")?.value || "").trim();
+        const header = card.querySelector(".cgs-card-header");
+        if (header && yieldVal) {
+          const yieldBadge = document.createElement("span");
+          yieldBadge.className = "cgs-wall-header-yield";
+          yieldBadge.textContent = `YIELD: ${yieldVal}`;
+          header.appendChild(yieldBadge);
+        }
+
+        const rows = Array.from(card.querySelectorAll(".ingredient-tbody tr"));
+        const strip = document.createElement("div");
+        strip.className = "cgs-wall-ing-strip";
+        strip.style.display = "none";
+
+        rows.forEach(row => {
+          const rawName = (row.querySelector(".ing-name-input")?.value || "").trim();
+          const qty = (row.querySelector(".ing-serving-qty")?.value || "").trim();
+          if (!rawName && !qty) return;
+
+          const chip = document.createElement("div");
+          chip.className = "cgs-wall-ing-chip";
+          const nameEl = `<span class="cgs-wall-ing-name">${escapeWallHtml(rawName || "Ingredient")}</span>`;
+          const qtyEl = `<span class="cgs-wall-ing-qty">${escapeWallHtml(qty || "--")}</span>`;
+          chip.innerHTML = `${nameEl}${qtyEl}`;
+          strip.appendChild(chip);
+        });
+
+        const prepSheet = card.querySelector(".cgs-prep-sheet");
+        if (prepSheet) card.insertBefore(strip, prepSheet);
+      });
+    }
+
+    function normalizeWallPrepStages() {
+      document.querySelectorAll(".cgs-cost-card").forEach(card => {
+        if (card.classList.contains("cgs-wall-hidden-print")) return;
+
+        const prepSheet = card.querySelector(".cgs-prep-sheet");
+        if (!prepSheet) return;
+
+        prepSheet.classList.remove("cgs-prep-empty-print");
+        const stages = Array.from(prepSheet.querySelectorAll(".cgs-prep-stage"));
+        let nonEmptyCount = 0;
+
+        stages.forEach(stage => {
+          stage.classList.remove("cgs-prep-empty-print");
+          const editor = stage.querySelector(".cgs-wysiwyg-editor");
+          if (!editor) {
+            stage.classList.add("cgs-prep-empty-print");
+            return;
+          }
+
+          if (!editor.dataset.origHtml) {
+            editor.dataset.origHtml = editor.innerHTML;
+          }
+
+          const hasList = editor.querySelector("ul li, ol li") !== null;
+          const rawText = (editor.innerText || editor.textContent || "").trim();
+          const placeholder = (editor.getAttribute("data-placeholder") || "").trim();
+          const isEmpty = !rawText || rawText === placeholder;
+
+          if (isEmpty) {
+            stage.classList.add("cgs-prep-empty-print");
+            return;
+          }
+
+          nonEmptyCount += 1;
+
+          if (!hasList) {
+            const lines = rawText
+              .split(/\r?\n/)
+              .map(line => line.replace(/^[•\-*\u2022]\s*/, "").trim())
+              .filter(Boolean);
+            if (lines.length > 0) {
+              editor.innerHTML = "<ul>" + lines.map(l => `<li>${escapeWallHtml(l)}</li>`).join("") + "</ul>";
+            }
+          }
+        });
+
+        if (nonEmptyCount === 0) {
+          prepSheet.classList.add("cgs-prep-empty-print");
+        }
+      });
+    }
+
+    function restoreWallPrepStages() {
+      preserveMenuSectionOrder();
+      document.querySelectorAll(".cgs-cost-card").forEach(card => {
+        card.classList.remove("cgs-wall-hidden-print");
+        card.querySelector(".cgs-wall-ing-strip")?.remove();
+        card.querySelector(".cgs-wall-header-yield")?.remove();
+      });
+      document.querySelectorAll(".cgs-prep-sheet").forEach(sheet => {
+        sheet.classList.remove("cgs-prep-empty-print");
+      });
+      document.querySelectorAll(".cgs-prep-stage").forEach(stage => {
+        stage.classList.remove("cgs-prep-empty-print");
+        const editor = stage.querySelector(".cgs-wysiwyg-editor");
+        if (editor && editor.dataset.origHtml !== undefined) {
+          editor.innerHTML = editor.dataset.origHtml;
+          delete editor.dataset.origHtml;
+        }
+      });
+    }
+
+    function printWallCheatSheet() {
+      syncWallVisibilityFromMenu();
+      buildWallIngredientStrips();
+      normalizeWallPrepStages();
+      document.body.classList.add("print-hide-costs", "printing-wall-sheet");
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove("printing-wall-sheet");
+        restoreWallPrepStages();
+      }, 300);
+    }
+
+    window.addEventListener("afterprint", () => {
+      if (document.body.classList.contains("printing-wall-sheet")) {
+        document.body.classList.remove("printing-wall-sheet");
+      }
+      restoreWallPrepStages();
+    });
+
+        function printRecipeBook() {
+      document.body.classList.add("print-hide-costs", "printing-recipe-book");
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove("printing-recipe-book");
+      }, 300);
+    }
+  </script>
   <script src="/menu/cogs.js"></script>
+  <script>
+    (function () {
+      // Canonical menu/edit.html category & item order
+      const MENU_ORDER_GROUPS = [
+        {
+          pillar: "THE CHILLERS",
+          categories: [
+            {
+              name: "ICED COFFEES & FRAPPES",
+              items: [
+                "CLASSIC ICED COFFEE",
+                "VELVET IRISH ICED COFFEE",
+                "HONEY CINNAMON ICED COFFEE",
+                "DARK MOCHA FRAPPE",
+                "GOLDEN CARAMEL FRAPPE",
+                "ROASTED HAZELNUT FRAPPE"
+              ]
+            },
+            {
+              name: "SHAKES",
+              items: [
+                "KITKAT SHAKE",
+                "LOTUS BISCOFF SHAKE",
+                "OREO SHAKE",
+                "NUTELLA SHAKE",
+                "FUDGY BROWNIE FREAKSHAKE",
+                "DATES & NUTS SHAKE"
+              ]
+            }
+          ]
+        },
+        {
+          pillar: "COMFORT (SIPS & BITES)",
+          categories: [
+            {
+              name: "SOOTHING SIPS",
+              items: [
+                "DARK HOT CHOCOLATE",
+                "VELVET FROTH COFFEE",
+                "TRI-SPICE BLEND TEA",
+                "ROASTED DALCHINI CHAI",
+                "SHAHI ELAICHI CHAI",
+                "KADAK ADRAK CHAI",
+                "HONEY GINGER LEMON TEA",
+                "CLASSIC KADAK BLACK TEA"
+              ]
+            }
+          ]
+        }
+      ];
+
+      const categoryRank = new Map();
+      const itemRank = new Map();
+      let catIdx = 0;
+      let itemIdx = 0;
+
+      MENU_ORDER_GROUPS.forEach(group => {
+        group.categories.forEach(cat => {
+          const normCat = cat.name.trim().toUpperCase();
+          if (!categoryRank.has(normCat)) {
+            categoryRank.set(normCat, catIdx++);
+          }
+          cat.items.forEach(item => {
+            const normItem = item.trim().toUpperCase();
+            if (!itemRank.has(normItem)) {
+              itemRank.set(normItem, itemIdx++);
+            }
+          });
+        });
+      });
+
+      function normalizeText(s) {
+        return String(s || "").replace(/\s+/g, " ").trim().toUpperCase();
+      }
+
+      function getCardCategory(card) {
+        const el = card.querySelector(".cgs-recipe-category, [data-category]");
+        return normalizeText(el?.dataset?.category || el?.textContent || "");
+      }
+
+      function getCardTitle(card) {
+        const el = card.querySelector(".cgs-recipe-title, [data-item-name]");
+        return normalizeText(el?.dataset?.itemName || el?.textContent || "");
+      }
+
+      function applyMenuOrderToContainer() {
+        const container = document.getElementById("recipeContainer");
+        if (!container) return false;
+
+        const cards = Array.from(container.querySelectorAll(".cgs-cost-card"));
+        if (cards.length === 0) return false;
+
+        // Capture initial render order once as fallback for unlisted items
+        cards.forEach((card, idx) => {
+          if (card.dataset.initialCardIndex === undefined) {
+            card.dataset.initialCardIndex = String(idx);
+          }
+        });
+
+        const sorted = cards.slice().sort((a, b) => {
+          const catA = getCardCategory(a);
+          const catB = getCardCategory(b);
+          const titleA = getCardTitle(a);
+          const titleB = getCardTitle(b);
+
+          const cRankA = categoryRank.has(catA) ? categoryRank.get(catA) : 9999;
+          const cRankB = categoryRank.has(catB) ? categoryRank.get(catB) : 9999;
+          if (cRankA !== cRankB) return cRankA - cRankB;
+
+          const iRankA = itemRank.has(titleA) ? itemRank.get(titleA) : 9999;
+          const iRankB = itemRank.has(titleB) ? itemRank.get(titleB) : 9999;
+          if (iRankA !== iRankB) return iRankA - iRankB;
+
+          if (catA !== catB) return catA.localeCompare(catB);
+          return Number(a.dataset.initialCardIndex) - Number(b.dataset.initialCardIndex);
+        });
+
+        // Only reorder if DOM order differs
+        const currentOrder = Array.from(container.querySelectorAll(".cgs-cost-card"));
+        const changed = sorted.some((card, i) => currentOrder[i] !== card);
+        if (changed) {
+          sorted.forEach(card => container.appendChild(card));
+        }
+
+        // Sync data-menu-order for print/restore helpers
+        Array.from(container.children).forEach((el, idx) => {
+          if (el.dataset) el.dataset.menuOrder = String(idx);
+        });
+        container.dataset.menuOrderCaptured = "true";
+        return true;
+      }
+
+      // Hook preserveMenuSectionOrder so wall sheet & restore always enforce menu/edit.html order
+      const origPreserve = window.preserveMenuSectionOrder;
+      window.preserveMenuSectionOrder = function () {
+        if (!applyMenuOrderToContainer() && typeof origPreserve === "function") {
+          origPreserve();
+        }
+      };
+
+      const container = document.getElementById("recipeContainer");
+      if (container) {
+        let timer = null;
+        const scheduleSort = () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            applyMenuOrderToContainer();
+          }, 40);
+        };
+
+        const observer = new MutationObserver(scheduleSort);
+        observer.observe(container, { childList: true, subtree: false });
+
+        window.addEventListener("cgs:recipes-rendered", () => {
+          applyMenuOrderToContainer();
+        });
+      }
+    })();
+  </script>
+
 </body>
 </html>

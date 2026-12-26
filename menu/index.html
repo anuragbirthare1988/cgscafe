@@ -56,13 +56,125 @@
     .product-desc-text { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 11px; color: var(--text-muted); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; }
     .embedded-metric-group { color: var(--text-muted); font-size: 11px; font-weight: 400; font-family: 'Plus Jakarta Sans', sans-serif; white-space: nowrap; display: inline-block; }
     
+
+    .menu-cover-sheet {
+      background: linear-gradient(145deg, #1b1512 0%, #261e1a 55%, #1c1613 100%);
+      border: 1px solid var(--border-color);
+      padding: 0 !important;
+      display: flex;
+      flex-direction: row;
+    }
+    .cover-inner-frame {
+      flex: 1;
+      margin: 7mm;
+      border: 1px solid rgba(197, 168, 128, 0.18);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 7mm 14mm;
+      position: relative;
+    }
+    .cover-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .cover-kicker {
+      font-family: 'Oswald', sans-serif;
+      font-size: 11px;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .cover-edition-tag {
+      font-family: 'Oswald', sans-serif;
+      font-size: 10.5px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      border: 1px solid rgba(197, 168, 128, 0.35);
+      padding: 3px 9px;
+      border-radius: 2px;
+    }
+    .cover-center {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      margin: 3mm 0;
+    }
+    .cover-logo {
+      height: 112px;
+      width: auto;
+      max-width: 320px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.55));
+      margin-bottom: 7mm;
+    }
+    .cover-hero-band {
+      width: 100%;
+      max-width: 162mm;
+      padding: 3mm 6mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .cover-book-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 42px;
+      font-weight: 600;
+      letter-spacing: 8px;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      line-height: 1.15;
+    }
+    .cover-book-subtitle {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      letter-spacing: 2.3px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      max-width: 148mm;
+      line-height: 1.65;
+      margin-top: 9.5mm;
+    }
+    .cover-footer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-top: 1px solid rgba(197, 168, 128, 0.07);
+      padding-top: 5mm;
+      margin-top: 4mm;
+    }
+    .cover-site-link {
+      font-family: 'Oswald', sans-serif;
+      font-size: 15.5px;
+      letter-spacing: 3px;
+      color: var(--accent-gold);
+      text-decoration: none;
+    }
+
     .footer-stamp-line { position: absolute; bottom: 6mm; left: 22mm; right: 8mm; font-family: 'Oswald', sans-serif; font-size: 11px; color: #7a6b5c; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(197, 168, 128, 0.04); padding-top: 6px; }
 
     @media print {
-      body { background-color: var(--bg-dark-color) !important; color: var(--text-main) !important; }
+      @page {
+        size: A5 landscape;
+        margin: 0;
+      }
+      body { background-color: var(--bg-dark-color) !important; color: var(--text-main) !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       .top-menu-selector-hub { display: none !important; }
       .canvas-container { padding: 0 !important; margin: 0 !important; max-width: none !important; }
-      .a5-landscape-sheet { width: 210mm !important; height: 148mm !important; page-break-after: always !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 14mm 8mm 14mm 0mm !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .a5-landscape-sheet { width: 210mm !important; height: 148mm !important; page-break-after: always !important; break-after: page !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 14mm 8mm 14mm 0mm !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .a5-landscape-sheet:last-child { page-break-after: auto !important; break-after: auto !important; }
+      .menu-cover-sheet { padding: 0 !important; background: #1e1714 !important; }
+      .menu-cover-sheet .cover-inner-frame { margin: 7mm !important; padding: 7mm 14mm !important; border: 1px solid rgba(197, 168, 128, 0.22) !important; }
+      .menu-cover-sheet .cover-logo { height: 112px !important; max-width: 320px !important; margin-bottom: 7mm !important; filter: none !important; }
+      .menu-cover-sheet .cover-book-title { font-size: 42px !important; }
+      .menu-cover-sheet .cover-book-subtitle { margin-top: 9.5mm !important; font-size: 12px !important; }
+      .menu-cover-sheet .cover-footer { border-top: 1px solid rgba(197, 168, 128, 0.09) !important; padding-top: 5mm !important; margin-top: 4mm !important; }
+      .menu-cover-sheet .cover-site-link { font-size: 15.5px !important; color: var(--accent-gold) !important; text-decoration: none !important; }
     }
     .btn-action { background-color: var(--accent-gold); color: var(--bg-dark-color); border: none; padding: 10px 28px; font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 600; text-transform: uppercase; cursor: pointer; }
     .btn-nav-menu { background: #d4a84b; color: #1c1412; text-decoration: none; display: inline-flex; align-items: center; }
@@ -77,7 +189,7 @@
     <div class="brand-logo-txt">LIVE MENU MASTER</div>
     <div class="nav-toggle-cluster">
       <button id="tab-bev" class="toggle-view-btn active" onclick="switchCanvasTab('beverages')">Beverages</button>
-      <button id="tab-eat" class="toggle-view-btn" onclick="switchCanvasTab('eatables')">Eatables</button>
+      <button id="tab-eat" class="toggle-view-btn" onclick="switchCanvasTab('eatables')">Kitchen & Bakes</button>
     </div>
     <div style="display: flex; gap: 12px; align-items: center;">
       <button id="btn-review-print" class="btn-action staff-only-action" onclick="window.print()">Review &amp; Print Menu</button>
@@ -356,6 +468,40 @@
       return (qtyPart && pricePart) ? `${qtyPart} · ${pricePart}` : `${qtyPart}${pricePart}`;
     }
 
+    function buildBookCoverPage(canvasKey) {
+      const isBeverages = canvasKey === 'beverages';
+      const bookTitle = isBeverages ? 'BEVERAGES' : 'KITCHEN & BAKES';
+      const bookSubtitle = isBeverages
+        ? 'Iced Classics, Whipped Frappes, Thick Shakes &amp; Evening Sips'
+        : 'Warm Melts, Skillet Comforts, Oven Bakes &amp; Slow Plates';
+
+      const page = document.createElement("div");
+      page.className = "a5-landscape-sheet menu-cover-sheet";
+      page.innerHTML = `
+        <div class="cover-inner-frame">
+          <div class="cover-top-row">
+            <div class="cover-kicker">100% Vegetarian</div>
+            <div class="cover-edition-tag">Dine-In</div>
+          </div>
+          <div class="cover-center">
+            <img
+              src="https://dev.cgscafe.in/images/cgs-logo-transparent.webp"
+              alt="CGS — Coffee, Grill &amp; Shots"
+              class="cover-logo"
+            />
+            <div class="cover-hero-band">
+              <h1 class="cover-book-title">${bookTitle}</h1>
+              <div class="cover-book-subtitle">${bookSubtitle}</div>
+            </div>
+          </div>
+          <div class="cover-footer">
+            <a href="https://cgscafe.in" target="_blank" rel="noopener noreferrer" class="cover-site-link">https://cgscafe.in</a>
+          </div>
+        </div>
+      `;
+      return page;
+    }
+
     function generateProductionMenuLayout() {
       const target = document.getElementById("print-canvas-render-target");
       target.innerHTML = "";
@@ -366,6 +512,7 @@
         return;
       }
 
+      target.appendChild(buildBookCoverPage(ACTIVE_CANVAS));
       let pageCount = 1;
       const conceptHTML = ACTIVE_CANVAS === 'beverages'
         ? `
@@ -493,4 +640,3 @@
     }
   </script>
 </body>
-</html>
